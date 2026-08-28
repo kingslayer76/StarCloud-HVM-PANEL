@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}My VPS — {{ panel_name }}{% endblock %}
+{% block header_title %}My VPS{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb">
+    <a href="{{ url_for('app.dashboard') }}" class="breadcrumb-item">Home</a>
+    <i class="fas fa-chevron-right breadcrumb-separator"></i>
+    <span class="breadcrumb-item active">My VPS</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div class="card-title"><i class="fas fa-server"></i> Containers ({{ vps_list|length }})</div>
+        <div class="row-actions">
+            <div class="tabs" style="margin-bottom: 0;">
+                <a href="{{ url_for('app.vps_list') }}" class="tab {% if not active_status %}active{% endif %}">All</a>
+                {% for st in ['running', 'stopped', 'installing', 'suspended'] %}
+                <a href="{{ url_for('app.vps_list', status=st) }}" class="tab {% if active_status == st %}active{% endif %}">{{ st|capitalize }}</a>
+                {% endfor %}
+            </div>
+            <a href="{{ url_for('app.vps_create') }}" class="btn btn-primary btn-sm">
+                <i class="fas fa-plus"></i> <span class="btn-text-hide-xs">Create</span>
+            </a>
+        </div>
+    </div>
+
+    <div style="margin-bottom: 0.9rem;">
+        <div class="stat-label" style="margin-bottom: 0.35rem;">Quota — {{ quota.used }}/{{ quota.max }}</div>
+        <div class="progress">
+            <div class="progress-bar {% if quota.remaining == 0 %}danger{% elif quota.remaining <= 1 %}warning{% else %}success{% endif %}"
+                 style="width: {{ (quota.used / quota.max * 100)|round|int }}%;"></div>
+        </div>
+    </div>
+
+    {% if vps_list %}
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr><th>Name</th><th>OS</th><th>Spec</th><th>IP</th><th>Status</th><th>Expiry</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for v in vps_list %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('app.vps_detail', vps_id=v.id) }}"
+                           style="color: var(--text-primary); font-weight: 500; text-decoration: none;">{{ v.name }}</a>
+                        <div class="text-xs" style="color: var(--text-muted);">{{ v.hostname }}</div>
+                    </td>
+                    <td>{{ v.os }}</td>
+                    <td>{{ v.cpu_cores }} vCPU &middot; {{ v.ram_mb|mb }} &middot; {{ v.disk_gb }} GB</td>
+                    <td><code>{{ v.ip }}</code></td>
+                    <td>
+                        {% if v.status == 'running' %}
+                            <span class="status-indicator"><span class="status-dot running"></span> Running</span>
+                        {% elif v.status in ('installing','reinstalling','migrating') %}
+                            <span class="status-indicator"><span class="status-dot suspended"></span> {{ v.status|capitalize }}</span>
+                            <div class="progress" style="width: 70px; margin-top: 0.3rem;">
+                                <div class="progress-bar success" style="width: {{ v.install_pct }}%;"></div>
+                            </div>
+                        {% elif v.status == 'suspended' %}
+                            <span class="status-indicator"><span class="status-dot suspended"></span> Suspended</span>
+                        {% else %}
+                            <span class="status-indicator"><span class="status-dot stopped"></span> Stopped</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if v.expires_at %}
+                            {% set days = ((v.expires_at - now()) / 86400)|int %}
+                            {% if days < 0 %}<span class="badge badge-expired"><i class="fas fa-triangle-exclamation"></i> Expired</span>
+                            {% elif days <= 3 %}<span class="badge badge-expiring-soon"><i class="fas fa-clock"></i> {{ days }}d</span>
+                            {% elif days <= 7 %}<span class="badge badge-warning"><i class="fas fa-clock"></i> {{ days }}d</span>
+                            {% else %}<span class="badge badge-success"><i class="fas fa-clock"></i> {{ days }}d</span>{% endif %}
+                        {% else %}<span class="badge badge-secondary"><i class="fas fa-infinity"></i></span>{% endif %}
+                    </td>
+                    <td>
+                        <div class="row-actions">
+                            {% if v.status == 'running' %}
+                            <form method="post" action="{{ url_for('app.vps_control', vps_id=v.id, action='stop') }}" class="inline-form">
+                                <button class="btn btn-icon btn-outline btn-sm" title="Stop"><i class="fas fa-stop"></i></button>
+                            </form>
+                            {% else %}
+                            <form method="post" action="{{ url_for('app.vps_control', vps_id=v.id, action='start') }}" class="inline-form">
+                                <button class="btn btn-icon btn-outline btn-sm" title="Start"><i class="fas fa-play"></i></button>
+                            </form>
+                            {% endif %}
+                            <form method="post" action="{{ url_for('app.vps_control', vps_id=v.id, action='restart') }}" class="inline-form">
+                                <button class="btn btn-icon btn-outline btn-sm" title="Restart"><i class="fas fa-rotate"></i></button>
+                            </form>
+                            <a href="{{ url_for('app.vps_detail', vps_id=v.id) }}" class="btn btn-icon btn-outline btn-sm" title="Open">
+                                <i class="fas fa-arrow-right"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-server"></i>
+        <h3>{% if active_status %}No {{ active_status }} containers{% else %}No containers yet{% endif %}</h3>
+        <p>{% if active_status %}Try a different filter.{% else %}Deploy your first VPS — about 30 seconds.{% endif %}</p>
+        {% if not active_status %}
+        <a href="{{ url_for('app.vps_create') }}" class="btn btn-primary" style="margin-top: 1rem;">
+            <i class="fas fa-rocket"></i> Create a VPS
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-refresh while anything is provisioning.
+(function () {
+    var provisioning = document.querySelectorAll('.status-dot.suspended').length > 0 &&
+                       {{ 'true' if vps_list|selectattr('status', 'in', ['installing','reinstalling','migrating'])|list|length > 0 else 'false' }};
+    if (provisioning) { setTimeout(function () { location.reload(); }, 3000); }
+})();
+</script>
+{% endblock %}

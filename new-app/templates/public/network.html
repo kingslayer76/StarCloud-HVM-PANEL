@@ -1,0 +1,68 @@
+{% extends "public_base.html" %}
+
+{% block title %}Network — {{ panel_name }}{% endblock %}
+
+{% block content %}
+<section style="padding: 3rem 1.25rem 1.5rem;">
+    <div style="max-width: 1200px; margin: 0 auto; text-align: center;">
+        <span class="badge badge-success" style="margin-bottom: 0.75rem;"><i class="fas fa-globe"></i> Network</span>
+        <h1 style="font-size: clamp(1.8rem, 4vw, 2.6rem); margin-bottom: 0.75rem;">Regions &amp; capacity</h1>
+        <p style="color: var(--text-secondary); max-width: 640px; margin: 0 auto;">
+            Live capacity from the node fleet. Placement is capacity-aware — the scheduler picks
+            the node with the most headroom in the region you choose.
+        </p>
+    </div>
+</section>
+
+<section style="padding: 1rem 1.25rem 3.5rem;">
+    <div style="max-width: 1200px; margin: 0 auto;">
+        {% if not regions %}
+        <div class="card"><div class="empty-state">
+            <i class="fas fa-circle-nodes"></i>
+            <h3>No nodes registered yet</h3>
+            <p>Nodes appear here as soon as an administrator adds them.</p>
+        </div></div>
+        {% endif %}
+
+        {% for region in regions %}
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title"><i class="fas fa-location-dot"></i> {{ region.region }}</div>
+                <div>
+                    <span class="badge badge-info"><i class="fas fa-server"></i> {{ region.nodes|length }} nodes</span>
+                    <span class="badge badge-success"><i class="fas fa-microchip"></i> {{ region.cores }} cores</span>
+                    <span class="badge badge-warning"><i class="fas fa-memory"></i> {{ region.ram_mb|mb }} RAM</span>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr><th>Host</th><th>Address</th><th>Cores</th><th>RAM</th><th>Disk</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for node in region['nodes'] %}
+                        <tr>
+                            <td style="color: var(--text-primary); font-weight: 500;">{{ node.hostname }}</td>
+                            <td><code>{{ node.ip }}</code></td>
+                            <td>{{ node.cpu_cores }}</td>
+                            <td>{{ node.ram_mb|mb }}</td>
+                            <td>{{ node.disk_gb }} GB</td>
+                            <td>
+                                {% if node.status == 'online' %}
+                                <span class="status-indicator"><span class="status-dot running"></span> Online</span>
+                                {% elif node.status == 'maintenance' %}
+                                <span class="status-indicator"><span class="status-dot suspended"></span> Maintenance</span>
+                                {% else %}
+                                <span class="status-indicator"><span class="status-dot stopped"></span> Offline</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "public_base.html" %}
+
+{% block title %}Features — {{ panel_name }}{% endblock %}
+
+{% block content %}
+<section style="padding: 3rem 1.25rem 1rem;">
+    <div style="max-width: 1200px; margin: 0 auto; text-align: center;">
+        <span class="badge badge-info" style="margin-bottom: 0.75rem;"><i class="fas fa-layer-group"></i> Feature tour</span>
+        <h1 style="font-size: clamp(1.8rem, 4vw, 2.6rem); margin-bottom: 0.75rem;">The whole platform, in detail</h1>
+        <p style="color: var(--text-secondary); max-width: 680px; margin: 0 auto;">
+            Every capability below is live in this build. The infrastructure layer is simulated
+            (no LXC host in this environment) but the state machine, quotas and data model are the real thing.
+        </p>
+    </div>
+</section>
+
+{% set groups = [
+  ('fa-server', 'Compute & lifecycle', [
+    ('One-click deploy', 'Pick a plan and OS image; the container is created, networked and booted in about 30 seconds with a live progress bar.'),
+    ('Power control', 'Start, stop, restart and hard reboot straight from the VPS page or the list view.'),
+    ('Reinstall', 'Wipe and reinstall any supported image; a fresh root password is generated automatically.'),
+    ('Rename & notes', 'Label your containers and keep private notes attached to each one.'),
+    ('Root password rotation', 'Generate a new root password at any time, shown once.'),
+    ('Expiry tracking', 'Per-VPS expiry with the same badge thresholds as the panel — expired, 3d, 7d, healthy.')
+  ]),
+  ('fa-shield-halved', 'Isolation & resources', [
+    ('Swap-locked memory', 'Five layers of cgroup isolation so memory cannot leak across containers.'),
+    ('CPU pinning', 'Pin vCPUs to physical cores for predictable latency.'),
+    ('Bandwidth quotas', 'Per-VPS transfer allowance with usage graphs.'),
+    ('Port quotas', 'Cap how many public forwards each container may hold.'),
+    ('Suspension', 'Admins can suspend a VPS instantly; it stops responding and the user sees why.')
+  ]),
+  ('fa-camera', 'Data protection', [
+    ('Manual snapshots', 'Name a snapshot and take it on demand; size is computed from used disk.'),
+    ('Scheduled snapshots', 'Attach a schedule so snapshots happen without you.'),
+    ('One-click restore', 'Restore any snapshot — the container reboots from that point.'),
+    ('Download & delete', 'Pull a snapshot down or reclaim its space.'),
+    ('Database backups', 'Admins can take consistent SQLite backups and download them.')
+  ]),
+  ('fa-network-wired', 'Networking', [
+    ('Routed public IP', 'Every container gets its own address with an IP configuration screen.'),
+    ('Port forwarding', 'Map a public host port to any container port, TCP or UDP, with a label.'),
+    ('Hit counters', 'See which forwards are actually being used.'),
+    ('Browser console', 'xterm.js console into the container without an SSH client.'),
+    ('File manager', 'Browse, edit, upload, chmod, compress and extract inside the container.')
+  ]),
+  ('fa-users-gear', 'Operator tooling', [
+    ('Multi-node scheduling', 'Capacity-aware placement across nodes with per-region grouping.'),
+    ('Node health checks', 'Live TCP reachability probe with latency, plus last-check timestamps.'),
+    ('Live migration', 'Move a container between nodes with progress reporting.'),
+    ('User management', 'Create, edit, suspend, reactivate, reset passwords and grant admin.'),
+    ('Maintenance mode', 'One toggle puts every non-admin user on the maintenance page.'),
+    ('Audit log', 'Every privileged action is recorded with actor, level and timestamp.')
+  ]),
+  ('fa-user-gear', 'Account & theme', [
+    ('Two-factor auth', 'TOTP with a 30-second window, verified at login.'),
+    ('Password reset flow', 'Tokenised reset links with a one-hour expiry.'),
+    ('Per-user theme', 'Dark, light or auto — plus accent colours, radius and font scale overrides.'),
+    ('Notifications', 'In-panel notification centre with unread badge and mark-all-read.'),
+    ('API keys', 'Rotate a personal REST key at any time.'),
+    ('Billing history', 'Invoices per VPS with plan, period and paid status.')
+  ])
+] %}
+
+{% for icon, title, items in groups %}
+<section style="padding: 1.5rem 1.25rem;">
+    <div style="max-width: 1200px; margin: 0 auto;">
+        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem;">
+            <div class="stat-icon primary"><i class="fas {{ icon }}"></i></div>
+            <h2 style="margin: 0;">{{ title }}</h2>
+        </div>
+        <div class="grid grid-3">
+            {% for name, text in items %}
+            <div class="card" style="margin-bottom: 0;">
+                <h3 style="font-size: 0.95rem;">{{ name }}</h3>
+                <p style="color: var(--text-secondary); font-size: 0.85rem;">{{ text }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endfor %}
+
+<section style="padding: 2.5rem 1.25rem 3.5rem;">
+    <div style="max-width: 700px; margin: 0 auto; text-align: center;">
+        <div class="card" style="padding: 2rem;">
+            <h2 style="margin-bottom: 0.75rem;">Ready to try it?</h2>
+            <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+                Demo credentials are on the sign-in page: <code>admin / admin123</code> and <code>demo / demo1234</code>.
+            </p>
+            <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
+                {% if current_user %}
+                <a href="{{ url_for('app.dashboard') }}" class="btn btn-primary btn-lg"><i class="fas fa-tachometer-alt"></i> Open dashboard</a>
+                {% else %}
+                <a href="{{ url_for('public.login') }}" class="btn btn-primary btn-lg"><i class="fas fa-sign-in-alt"></i> Sign in</a>
+                {% if registration_enabled %}
+                <a href="{{ url_for('public.register') }}" class="btn btn-outline btn-lg"><i class="fas fa-rocket"></i> Create account</a>
+                {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

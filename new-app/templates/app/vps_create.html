@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Create VPS — {{ panel_name }}{% endblock %}
+{% block header_title %}Create VPS{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb">
+    <a href="{{ url_for('app.dashboard') }}" class="breadcrumb-item">Home</a>
+    <i class="fas fa-chevron-right breadcrumb-separator"></i>
+    <a href="{{ url_for('app.vps_list') }}" class="breadcrumb-item">My VPS</a>
+    <i class="fas fa-chevron-right breadcrumb-separator"></i>
+    <span class="breadcrumb-item active">Create</span>
+</div>
+{% endblock %}
+
+{% block content %}
+{% if quota.remaining <= 0 %}
+<div class="alert alert-danger">
+    <i class="fas fa-ban"></i>
+    <span>You have reached your limit of {{ quota.max }} VPS. Delete one or contact support to raise it.</span>
+</div>
+{% endif %}
+
+<form method="post" action="{{ url_for('app.vps_create') }}" id="createForm">
+    <div class="grid grid-2" style="align-items: start;">
+        <div>
+            <div class="card">
+                <div class="card-header"><div class="card-title"><i class="fas fa-cube"></i> 1. Choose a plan</div></div>
+                <div class="grid grid-2">
+                    {% for plan in plans %}
+                    <label class="card plan-card" style="margin-bottom: 0; cursor: pointer; padding: 0.9rem;
+                           {% if plan.slug == (form.plan or request.args.get('plan') or 'developer') %}border-color: var(--accent-primary); box-shadow: 0 0 0 1px var(--accent-primary);{% endif %}">
+                        <input type="radio" name="plan" value="{{ plan.slug }}" style="display: none;"
+                               {% if plan.slug == (form.plan or request.args.get('plan') or 'developer') %}checked{% endif %}
+                               onchange="document.querySelectorAll('.plan-card').forEach(function(c){c.style.borderColor='';c.style.boxShadow='';}); this.closest('.plan-card').style.borderColor='var(--accent-primary)'; this.closest('.plan-card').style.boxShadow='0 0 0 1px var(--accent-primary)'; updateSummary();">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <strong>{{ plan.name }}</strong>
+                            <span style="color: var(--accent-primary); font-weight: 700;">{{ currency_symbol }}{{ plan.price }}</span>
+                        </div>
+                        <div class="text-xs" style="color: var(--text-muted); margin: 0.35rem 0 0.5rem;">{{ plan.blurb }}</div>
+                        <div class="text-xs" style="color: var(--text-secondary); line-height: 1.8;">
+                            <div><i class="fas fa-microchip" style="width: 1rem; color: var(--accent-primary);"></i> {{ plan.cpu }} vCPU</div>
+                            <div><i class="fas fa-memory" style="width: 1rem; color: var(--accent-success);"></i> {{ plan.ram_mb|mb }} RAM{% if plan.swap_mb %} + {{ plan.swap_mb|mb }} swap{% endif %}</div>
+                            <div><i class="fas fa-hard-drive" style="width: 1rem; color: var(--accent-warning);"></i> {{ plan.disk_gb }} GB NVMe</div>
+                            <div><i class="fas fa-gauge-high" style="width: 1rem; color: var(--accent-info);"></i> {{ plan.bandwidth_gb }} GB transfer</div>
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><div class="card-title"><i class="fab fa-linux"></i> 2. Choose an OS image</div></div>
+                <div class="grid grid-3">
+                    {% for os in os_images %}
+                    <label class="card os-card" style="margin-bottom: 0; cursor: pointer; padding: 0.75rem; text-align: center;
+                           {% if os.slug == (form.os or 'ubuntu-24.04') %}border-color: var(--accent-primary); box-shadow: 0 0 0 1px var(--accent-primary);{% endif %}">
+                        <input type="radio" name="os" value="{{ os.slug }}" style="display: none;"
+                               {% if os.slug == (form.os or 'ubuntu-24.04') %}checked{% endif %}
+                               onchange="document.querySelectorAll('.os-card').forEach(function(c){c.style.borderColor='';c.style.boxShadow='';}); this.closest('.os-card').style.borderColor='var(--accent-primary)'; this.closest('.os-card').style.boxShadow='0 0 0 1px var(--accent-primary)';">
+                        <i class="{% if os.brands %}fab{% else %}fas{% endif %} {{ os.icon }}"
+                           style="font-size: 1.4rem; color: var(--accent-primary); display: block; margin-bottom: 0.4rem;"></i>
+                        <div class="text-xs" style="font-weight: 500;">{{ os.name }}</div>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="card">
+                <div class="card-header"><div class="card-title"><i class="fas fa-sliders"></i> 3. Details</div></div>
+                <div class="form-group">
+                    <label class="form-label" for="name">Container name</label>
+                    <input class="form-control" id="name" name="name" type="text" required maxlength="40"
+                           value="{{ form.name or 'my-vps' }}" placeholder="web-01" pattern="[A-Za-z0-9._-]+">
+                    <div class="text-xs" style="color: var(--text-muted); margin-top: 0.3rem;">Letters, numbers, - _ and . (max 40)</div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="node_id">Node</label>
+                    <select class="form-control" id="node_id" name="node_id">
+                        <option value="">Auto-assign (most free capacity)</option>
+                        {% for node in nodes %}
+                        <option value="{{ node.id }}">{{ node.hostname }} — {{ node.region }} ({{ node.cpu_cores }} cores, {{ node.ram_mb|mb }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="months">Billing period</label>
+                    <select class="form-control" id="months" name="months" onchange="updateSummary()">
+                        <option value="1">1 month</option>
+                        <option value="3">3 months &middot; 5% off</option>
+                        <option value="6">6 months &middot; 10% off</option>
+                        <option value="12">12 months &middot; 15% off</option>
+                    </select>
+                </div>
+
+                <div class="alert alert-info" style="margin-bottom: 0.9rem;">
+                    <i class="fas fa-circle-info"></i>
+                    <span>Provisioning takes about 30 seconds. You will get a root password and a routed public IP.</span>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block btn-lg" {% if quota.remaining <= 0 %}disabled{% endif %}>
+                    <i class="fas fa-rocket"></i> Deploy now — <span id="totalPrice">{{ currency_symbol }}{{ plans[1].price }}</span>
+                </button>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><div class="card-title"><i class="fas fa-receipt"></i> Summary</div></div>
+                <dl class="kv" id="summary">
+                    <dt>Plan</dt><dd id="sumPlan">Developer</dd>
+                    <dt>Monthly</dt><dd id="sumMonthly">—</dd>
+                    <dt>Period</dt><dd id="sumPeriod">1 month</dd>
+                    <dt>Total due</dt><dd id="sumTotal" style="color: var(--accent-primary); font-weight: 700;">—</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var PLANS = {{ plans|tojson }};
+var SYMBOL = {{ currency_symbol|tojson }};
+
+function updateSummary() {
+    var form = document.getElementById('createForm');
+    var planSlug = (form.querySelector('input[name="plan"]:checked') || {}).value || 'developer';
+    var plan = PLANS.filter(function (p) { return p.slug === planSlug; })[0] || PLANS[0];
+    var months = parseInt(document.getElementById('months').value, 10) || 1;
+    var discount = { 1: 0, 3: 0.05, 6: 0.10, 12: 0.15 }[months] || 0;
+    var total = Math.round(plan.price * months * (1 - discount));
+
+    document.getElementById('sumPlan').textContent = plan.name;
+    document.getElementById('sumMonthly').textContent = SYMBOL + plan.price;
+    document.getElementById('sumPeriod').textContent = months + ' month' + (months > 1 ? 's' : '') +
+        (discount ? ' (−' + Math.round(discount * 100) + '%)' : '');
+    document.getElementById('sumTotal').textContent = SYMBOL + total;
+    document.getElementById('totalPrice').textContent = SYMBOL + total;
+}
+updateSummary();
+</script>
+{% endblock %}

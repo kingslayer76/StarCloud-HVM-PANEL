@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+{# ====================================================================
+   App shell. Theme = byte-identical to StarCloud-HVM-PANEL/templates/base.html.
+   Stylesheet is extracted from the panel by tools/sync_theme.py.
+   See docs/THEME_SPEC.md — no new colors, radii or fonts.
+   ==================================================================== #}
+{%- set _user_theme = (current_user.theme if current_user else theme_mode) or 'dark' -%}
+{%- set _initial_theme = 'dark' if _user_theme in ['dark','auto'] else 'light' -%}
+<html lang="en" data-theme="{{ _initial_theme }}"{% if _user_theme == 'auto' %} data-theme-mode="auto"{% endif %}>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+    <title>{% block title %}{{ panel_name }}{% endblock %}</title>
+
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/logo.png') }}">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme/starcloud-theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme/app.css') }}">
+
+    {# ===== PER-USER THEME OVERRIDES — same block as the panel's base.html ===== #}
+    {% if current_user and theme_custom %}
+    {% set tc = theme_custom %}
+    <style id="user-theme-overrides">
+        :root, :root[data-theme="dark"], :root[data-theme="light"] {
+            {% if tc.accent_primary %}--accent-primary: {{ tc.accent_primary }};
+            --input-focus: {{ tc.accent_primary }};
+            --accent-info: {{ tc.accent_primary }};{% endif %}
+            {% if tc.accent_success %}--accent-success: {{ tc.accent_success }};{% endif %}
+            {% if tc.accent_warning %}--accent-warning: {{ tc.accent_warning }};{% endif %}
+            {% if tc.accent_danger %}--accent-danger: {{ tc.accent_danger }};{% endif %}
+            {% if tc.gradient_start and tc.gradient_end %}
+            --gradient-primary: linear-gradient(135deg, {{ tc.gradient_start }} 0%, {{ tc.gradient_end }} 100%);
+            --gradient-start: {{ tc.gradient_start }};
+            --gradient-end: {{ tc.gradient_end }};
+            {% endif %}
+            {% if tc.bg_primary %}--bg-primary: {{ tc.bg_primary }};{% endif %}
+            {% if tc.card_bg %}--card-bg: {{ tc.card_bg }}; --bg-secondary: {{ tc.card_bg }};{% endif %}
+            {% if tc.border_radius is not none %}
+            --border-radius: {{ tc.border_radius }}px;
+            --border-radius-sm: {{ [tc.border_radius - 4, 2]|max }}px;
+            --border-radius-lg: {{ tc.border_radius + 4 }}px;
+            {% endif %}
+            {% if tc.font_scale %}--font-scale: {{ tc.font_scale|float / 100.0 }};{% endif %}
+        }
+        html { font-size: calc(16px * var(--font-scale, 1)); }
+    </style>
+    {% endif %}
+
+    {# Pre-paint theme resolution — avoids FOUC. Copied from the panel. #}
+    <script>
+        (function() {
+            try {
+                var root = document.documentElement;
+                var saved = null;
+                try { saved = localStorage.getItem('sc-theme'); } catch (_) {}
+                if (saved === 'light' || saved === 'dark' || saved === 'auto') {
+                    if (saved === 'auto') { root.setAttribute('data-theme-mode', 'auto'); }
+                    else { root.removeAttribute('data-theme-mode'); }
+                    var wantsLight = saved === 'light' ||
+                        (saved === 'auto' && window.matchMedia &&
+                         window.matchMedia('(prefers-color-scheme: light)').matches);
+                    root.setAttribute('data-theme', wantsLight ? 'light' : 'dark');
+                } else if (root.getAttribute('data-theme-mode') === 'auto' && window.matchMedia) {
+                    root.setAttribute('data-theme',
+                        window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+                }
+            } catch (_) {}
+        })();
+    </script>
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    {% if video_background_enabled and video_background_url %}
+    <video autoplay muted loop playsinline class="bg-video">
+        <source src="{{ video_background_url }}" type="video/mp4">
+    </video>
+    {% endif %}
+
+    <div class="app-wrapper">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <a href="{{ url_for('app.dashboard') }}" class="logo">
+                    <img src="{{ url_for('static', filename='img/logo.png') }}" alt="{{ panel_name }}">
+                    <span>{{ panel_name }}</span>
+                </a>
+            </div>
+
+            {% if is_admin_area %}
+            <div class="sidebar-nav admin-mode" style="padding-bottom: 0;">
+                <div class="sidebar-mode-pill admin">
+                    <i class="fas fa-shield-halved"></i> Admin Panel
+                </div>
+                <a href="{{ url_for('app.dashboard') }}" class="nav-back-btn">
+                    <i class="fas fa-arrow-left"></i> <span>Back to User Area</span>
+                </a>
+            </div>
+            {% endif %}
+
+            <nav class="sidebar-nav {% if is_admin_area %}admin-mode{% else %}user-mode{% endif %}">
+                {% for section in nav %}
+                <div class="nav-section">
+                    <div class="nav-section-title">{{ section.title }}</div>
+                    {% for item in section['links'] %}
+                    <a href="{{ item.url }}" class="nav-item {% if item.active %}active{% endif %}">
+                        <i class="fas {{ item.icon }}"></i>
+                        <span>{{ item.label }}</span>
+                        {% if item.endpoint == 'app.notifications' and unread_notifications %}
+                        <span class="badge badge-danger" style="margin-left: auto;">{{ unread_notifications }}</span>
+                        {% endif %}
+                    </a>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+
+                {% if not is_admin_area and current_user and current_user.is_admin %}
+                <div class="nav-section">
+                    <a href="{{ url_for('admin.dashboard') }}" class="nav-admin-switch">
+                        <span class="left"><i class="fas fa-shield-halved"></i> <span>Admin Panel</span></span>
+                        <i class="fas fa-arrow-right arrow"></i>
+                    </a>
+                </div>
+                {% endif %}
+            </nav>
+        </aside>
+
+        <main class="main-content" id="mainContent">
+            <header class="header">
+                <div class="header-left">
+                    <button class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></button>
+                    <h1 class="header-title">{% block header_title %}{{ panel_name }}{% endblock %}</h1>
+                    {% if is_admin_area %}
+                    <span class="admin-mode-tag" title="You're currently in the Admin Panel">
+                        <i class="fas fa-shield-halved"></i> <span>Admin</span>
+                    </span>
+                    {% endif %}
+                </div>
+                <div class="header-right">
+                    <button class="notifications-btn" data-theme-btn title="Theme">
+                        <i class="fas fa-moon"></i>
+                    </button>
+
+                    <div class="notifications-dropdown">
+                        <button class="notifications-btn" id="notificationsBtn">
+                            <i class="fas fa-bell"></i>
+                            <span class="notification-badge" id="notificationBadge"
+                                  {% if not unread_notifications %}style="display: none;"{% endif %}>{{ unread_notifications }}</span>
+                        </button>
+                        <div class="notifications-panel" id="notificationsPanel">
+                            <div class="notifications-header">
+                                <h3>Notifications</h3>
+                                <a href="{{ url_for('app.notifications') }}">View all</a>
+                            </div>
+                            <div class="notifications-list" id="notificationsList">
+                                <div class="empty-state" style="padding: 2rem;">
+                                    <i class="fas fa-bell-slash"></i>
+                                    <p>No notifications</p>
+                                </div>
+                            </div>
+                            <div class="notifications-footer">
+                                <form method="post" action="{{ url_for('app.notifications_mark_all') }}" style="margin:0;">
+                                    <button type="submit" class="btn btn-outline btn-sm" style="width:100%;">Mark all as read</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="user-menu">
+                        <button class="user-btn" id="userMenuBtn">
+                            <div class="user-avatar"><span>{{ current_user.username[:1]|upper }}</span></div>
+                            <div class="user-info">
+                                <div class="user-name">{{ current_user.username }}</div>
+                                <div class="user-role">{{ 'Admin' if current_user.is_admin else 'User' }}</div>
+                            </div>
+                        </button>
+                        <div class="user-dropdown" id="userDropdown">
+                            <div class="dropdown-header">
+                                <div class="user-name">{{ current_user.username }}</div>
+                                <div class="user-email">{{ current_user.email }}</div>
+                            </div>
+                            <a href="{{ url_for('app.profile') }}" class="dropdown-item">
+                                <i class="fas fa-user"></i> <span>Profile &amp; Theme</span>
+                            </a>
+                            <a href="{{ url_for('app.notifications') }}" class="dropdown-item">
+                                <i class="fas fa-bell"></i> <span>Notifications</span>
+                            </a>
+                            <a href="{{ url_for('app.billing') }}" class="dropdown-item">
+                                <i class="fas fa-file-invoice-dollar"></i> <span>Billing</span>
+                            </a>
+                            {% if current_user.is_admin and not is_admin_area %}
+                            <a href="{{ url_for('admin.dashboard') }}" class="dropdown-item">
+                                <i class="fas fa-shield-halved"></i> <span>Admin Panel</span>
+                            </a>
+                            {% endif %}
+                            <div class="dropdown-divider"></div>
+                            <a href="{{ url_for('public.logout') }}" class="dropdown-item">
+                                <i class="fas fa-sign-out-alt"></i> <span>Logout</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        <i class="fas fa-{% if category == 'success' %}check-circle{% elif category == 'danger' %}exclamation-circle{% elif category == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %}"></i>
+                        <span>{{ message }}</span>
+                        <button type="button" class="btn-close" onclick="this.parentElement.remove()"
+                                style="margin-left: auto; background: none; border: none; color: currentColor; cursor: pointer;">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    {% endfor %}
+                {% endwith %}
+
+                {% block breadcrumbs %}{% endblock %}
+                {% block content %}{% endblock %}
+            </div>
+
+            <footer class="footer">
+                {{ footer_text }} &copy; {{ year }} | {{ panel_name }} v{{ app_version }}
+            </footer>
+        </main>
+    </div>
+
+    <div class="modal" id="loadingModal">
+        <div class="modal-content" style="width: auto; background: transparent; border: none;">
+            <div class="spinner"></div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='theme/starcloud-theme.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

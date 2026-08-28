@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}System Info — Admin{% endblock %}
+{% block header_title %}System Info{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}" class="breadcrumb-item">Admin</a>
+    <i class="fas fa-chevron-right breadcrumb-separator"></i>
+    <span class="breadcrumb-item active">System Info</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-4">
+    <div class="stat-card">
+        <div class="stat-icon primary"><i class="fas fa-microchip"></i></div>
+        <div class="stat-content">
+            <div class="stat-label">Fleet cores</div>
+            <div class="stat-value">{{ capacity.cores }}</div>
+            <div class="stat-change">{{ capacity.cpu_used }} allocated</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon success"><i class="fas fa-memory"></i></div>
+        <div class="stat-content">
+            <div class="stat-label">Fleet RAM</div>
+            <div class="stat-value">{{ capacity.ram_mb|mb }}</div>
+            <div class="stat-change">{{ capacity.ram_used|mb }} allocated</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon warning"><i class="fas fa-hard-drive"></i></div>
+        <div class="stat-content">
+            <div class="stat-label">Fleet disk</div>
+            <div class="stat-value">{{ capacity.disk_gb }} GB</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon danger"><i class="fas fa-database"></i></div>
+        <div class="stat-content">
+            <div class="stat-label">Database</div>
+            <div class="stat-value">{{ (db_size / 1048576)|round(2) }} MB</div>
+        </div>
+    </div>
+</div>
+
+<div class="grid grid-2" style="align-items: start;">
+    <div class="card">
+        <div class="card-header"><div class="card-title"><i class="fas fa-server"></i> Panel host</div></div>
+        <dl class="kv">
+            <dt>Hostname</dt><dd>{{ sys.hostname }}</dd>
+            <dt>Kernel</dt><dd>{{ sys.kernel }}</dd>
+            <dt>CPU model</dt><dd>{{ sys.cpu_model }}</dd>
+            <dt>Cores</dt><dd>{{ sys.cpu_count }}</dd>
+            <dt>Load (1/5/15m)</dt><dd>{{ sys.load|join(' · ') }}</dd>
+            <dt>Memory</dt><dd>{{ sys.ram_used_mb|mb }} used / {{ sys.ram_total_mb|mb }} total</dd>
+            <dt>Uptime</dt><dd>{{ sys.uptime_sec|duration }}</dd>
+            <dt>Python</dt><dd>{{ sys.python }}</dd>
+            <dt>Panel version</dt><dd>{{ app_version }}</dd>
+        </dl>
+        <div style="margin-top: 1rem;">
+            <div class="stat-label" style="margin-bottom: 0.35rem;">Host memory</div>
+            <div class="progress">
+                <div class="progress-bar {% if sys.ram_total_mb and sys.ram_used_mb / sys.ram_total_mb > 0.85 %}danger{% elif sys.ram_total_mb and sys.ram_used_mb / sys.ram_total_mb > 0.65 %}warning{% else %}success{% endif %}"
+                     style="width: {{ ((sys.ram_used_mb / (sys.ram_total_mb or 1)) * 100)|round|int }}%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><div class="card-title"><i class="fas fa-gauge-high"></i> Allocated capacity</div></div>
+        <div style="margin-bottom: 1.1rem;">
+            <div class="stat-label" style="margin-bottom: 0.35rem;">
+                CPU — {{ capacity.cpu_used }}/{{ capacity.cores }} cores
+            </div>
+            <div class="progress">
+                <div class="progress-bar {% if capacity.cores and capacity.cpu_used / capacity.cores > 0.85 %}danger{% elif capacity.cores and capacity.cpu_used / capacity.cores > 0.65 %}warning{% else %}success{% endif %}"
+                     style="width: {{ ((capacity.cpu_used / (capacity.cores or 1)) * 100)|round|int }}%;"></div>
+            </div>
+        </div>
+        <div style="margin-bottom: 1.1rem;">
+            <div class="stat-label" style="margin-bottom: 0.35rem;">
+                RAM — {{ capacity.ram_used|mb }} / {{ capacity.ram_mb|mb }}
+            </div>
+            <div class="progress">
+                <div class="progress-bar {% if capacity.ram_mb and capacity.ram_used / capacity.ram_mb > 0.85 %}danger{% elif capacity.ram_mb and capacity.ram_used / capacity.ram_mb > 0.65 %}warning{% else %}success{% endif %}"
+                     style="width: {{ ((capacity.ram_used / (capacity.ram_mb or 1)) * 100)|round|int }}%;"></div>
+            </div>
+        </div>
+        <div class="alert alert-info" style="margin-bottom: 0;">
+            <i class="fas fa-circle-info"></i>
+            <span>Allocation is the sum of container specs, not live usage. Live usage is on the Admin Dashboard chart.</span>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><div class="card-title"><i class="fas fa-circle-info"></i> About this build</div></div>
+    <p style="color: var(--text-secondary); font-size: 0.88rem; line-height: 1.7;">
+        The infrastructure layer is simulated — there is no LXC host, agent or SSH transport in this
+        environment, so container lifecycle transitions and metrics are generated by
+        <code>infra.py</code>. Everything else (auth, 2FA, quotas, snapshots, port forwards, billing,
+        settings, audit log, backups, maintenance mode) is fully functional against SQLite.
+    </p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>setTimeout(function () { location.reload(); }, 15000);</script>
+{% endblock %}

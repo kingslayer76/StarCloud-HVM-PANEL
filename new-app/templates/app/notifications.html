@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications — {{ panel_name }}{% endblock %}
+{% block header_title %}Notifications{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb">
+    <a href="{{ url_for('app.dashboard') }}" class="breadcrumb-item">Home</a>
+    <i class="fas fa-chevron-right breadcrumb-separator"></i>
+    <span class="breadcrumb-item active">Notifications</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div class="card-title"><i class="fas fa-bell"></i> Notifications ({{ notifications|length }})</div>
+        <div class="row-actions">
+            <form method="post" action="{{ url_for('app.notifications_mark_all') }}" class="inline-form">
+                <button class="btn btn-outline btn-sm"><i class="fas fa-check-double"></i> <span class="btn-text-hide-xs">Mark all read</span></button>
+            </form>
+            <form method="post" action="{{ url_for('app.notifications_clear') }}" class="inline-form"
+                  onsubmit="return confirm('Delete every notification?');">
+                <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> <span class="btn-text-hide-xs">Clear all</span></button>
+            </form>
+        </div>
+    </div>
+
+    {% if notifications %}
+    <div class="notifications-list" style="max-height: none;">
+        {% for n in notifications %}
+        <div class="notification-item {% if not n.is_read %}unread{% endif %}">
+            <div class="notification-icon {{ n.kind if n.kind in ['success','warning','danger'] else 'info' }}">
+                <i class="fas fa-{% if n.kind == 'success' %}check{% elif n.kind == 'warning' %}triangle-exclamation{% elif n.kind == 'danger' %}circle-exclamation{% else %}circle-info{% endif %}"></i>
+            </div>
+            <div class="notification-content">
+                <div class="notification-title">{{ n.title }}</div>
+                {% if n.message %}<div class="notification-message">{{ n.message }}</div>{% endif %}
+                <div class="notification-time">{{ n.created_at|dt }}</div>
+            </div>
+            <div class="row-actions">
+                {% if not n.is_read %}
+                <form method="post" action="{{ url_for('app.notifications_read', nid=n.id) }}" class="inline-form">
+                    <button class="btn btn-icon btn-outline btn-sm" title="Mark read"><i class="fas fa-check"></i></button>
+                </form>
+                {% endif %}
+                <form method="post" action="{{ url_for('app.notifications_delete', nid=n.id) }}" class="inline-form">
+                    <button class="btn btn-icon btn-danger btn-sm" title="Delete"><i class="fas fa-trash"></i></button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-bell-slash"></i>
+        <h3>Nothing here</h3>
+        <p>You will be notified about provisioning, snapshots, expiries and admin actions.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

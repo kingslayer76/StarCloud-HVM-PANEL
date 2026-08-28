@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Maintenance — Admin{% endblock %}
+{% block header_title %}Maintenance Mode{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}" class="breadcrumb-item">Admin</a>
+    <i class="fas fa-chevron-right breadcrumb-separator"></i>
+    <span class="breadcrumb-item active">Maintenance</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-2" style="align-items: start;">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fas fa-screwdriver-wrench"></i> Current state</div>
+            {% if enabled %}
+            <span class="badge badge-danger"><i class="fas fa-circle"></i> ON</span>
+            {% else %}
+            <span class="badge badge-success"><i class="fas fa-circle"></i> OFF</span>
+            {% endif %}
+        </div>
+
+        {% if enabled %}
+        <div class="alert alert-warning">
+            <i class="fas fa-triangle-exclamation"></i>
+            <span>Every non-admin user is being shown the maintenance page. Administrators can still use
+                  the full panel. Containers keep running.</span>
+        </div>
+        <form method="post" action="{{ url_for('admin.maintenance') }}">
+            <input type="hidden" name="action" value="disable">
+            <button class="btn btn-success btn-block btn-lg"><i class="fas fa-toggle-on"></i> Disable maintenance mode</button>
+        </form>
+        {% else %}
+        <div class="alert alert-info">
+            <i class="fas fa-circle-info"></i>
+            <span>The panel is serving everyone normally.</span>
+        </div>
+        <form method="post" action="{{ url_for('admin.maintenance') }}">
+            <input type="hidden" name="action" value="enable">
+            <div class="form-group">
+                <label class="form-label" for="message">Message shown to users</label>
+                <textarea class="form-control" id="message" name="message" rows="3">{{ message }}</textarea>
+            </div>
+            <button class="btn btn-warning btn-block btn-lg"
+                    onclick="return confirm('Enable maintenance mode? All non-admin users will be locked out.');">
+                <i class="fas fa-toggle-off"></i> Enable maintenance mode
+            </button>
+        </form>
+        {% endif %}
+    </div>
+
+    <div>
+        <div class="card">
+            <div class="card-header"><div class="card-title"><i class="fas fa-eye"></i> What users see</div></div>
+            <div class="card" style="text-align: center; padding: 1.75rem 1rem; background: var(--bg-inset);">
+                <i class="fas fa-screwdriver-wrench" style="font-size: 1.8rem; color: var(--accent-warning); margin-bottom: 0.75rem;"></i>
+                <h3 style="font-size: 1.05rem;">We'll be right back</h3>
+                <p style="color: var(--text-secondary); font-size: 0.85rem;">{{ message }}</p>
+            </div>
+            <a href="{{ url_for('public.maintenance') }}" class="btn btn-outline btn-sm" style="margin-top: 0.75rem;">
+                <i class="fas fa-arrow-up-right-from-square"></i> Preview the page
+            </a>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><div class="card-title"><i class="fas fa-list-check"></i> Pre-maintenance checklist</div></div>
+            <ul style="padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.85rem; line-height: 2;">
+                <li>Take a <a href="{{ url_for('admin.backups') }}">database backup</a></li>
+                <li>Announce the window in <a href="{{ url_for('admin.settings') }}">Settings → Maintenance message</a></li>
+                <li>Check node health under <a href="{{ url_for('admin.nodes') }}">Nodes</a></li>
+                <li>Review the <a href="{{ url_for('admin.logs') }}">activity log</a> afterwards</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

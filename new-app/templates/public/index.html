@@ -1,0 +1,286 @@
+{% extends "public_base.html" %}
+
+{% block title %}{{ panel_name }} — Proxmox-grade VPS hosting for LXC{% endblock %}
+
+{% block content %}
+<!-- ============================= HERO ============================= -->
+<section style="padding: 4rem 1.25rem 3rem; position: relative;">
+    <div style="max-width: 1200px; margin: 0 auto;">
+        <div class="grid grid-2" style="align-items: center; gap: 3rem;">
+            <div>
+                <span class="badge badge-info" style="margin-bottom: 1.25rem; font-size: 0.75rem;">
+                    <i class="fas fa-bolt"></i> LXC-native &middot; Multi-node &middot; {{ counts.nodes }} nodes online
+                </span>
+                <h1 style="font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.15; margin-bottom: 1.25rem; letter-spacing: -0.02em;">
+                    The <span style="color: var(--accent-primary);">Proxmox-grade</span><br>
+                    VPS panel for LXC
+                </h1>
+                <p style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 2rem; max-width: 540px; line-height: 1.6;">
+                    Deploy hard-isolated LXC containers in under 30 seconds. CPU pinning,
+                    swap-locked memory, routed public IPs, scheduled snapshots, bandwidth
+                    quotas, port forwarding and a browser console — all from one panel.
+                </p>
+                <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                    {% if current_user %}
+                    <a href="{{ url_for('app.dashboard') }}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-tachometer-alt"></i> Open Dashboard
+                    </a>
+                    <a href="{{ url_for('app.vps_list') }}" class="btn btn-outline btn-lg">
+                        <i class="fas fa-server"></i> My VPS
+                    </a>
+                    {% else %}
+                    <a href="{{ url_for('public.register') }}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-rocket"></i> Get started
+                    </a>
+                    <a href="{{ url_for('public.pricing') }}" class="btn btn-outline btn-lg">
+                        <i class="fas fa-tags"></i> See pricing
+                    </a>
+                    {% endif %}
+                </div>
+
+                <div style="display: flex; gap: 2.5rem; margin-top: 3rem; flex-wrap: wrap;">
+                    <div>
+                        <div style="font-size: 1.8rem; font-weight: 700; color: var(--accent-primary); line-height: 1;">5-layer</div>
+                        <div style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.25rem;">Swap isolation</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 1.8rem; font-weight: 700; color: var(--accent-success); line-height: 1;">&lt; 30s</div>
+                        <div style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.25rem;">VPS deploy</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 1.8rem; font-weight: 700; color: var(--accent-warning); line-height: 1;">{{ os_images|length }}+</div>
+                        <div style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.25rem;">OS images</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 1.8rem; font-weight: 700; color: var(--accent-info); line-height: 1;">REST</div>
+                        <div style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.25rem;">Full API</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Terminal mock -->
+            <div style="position: relative;">
+                <div class="card" style="padding: 0; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.35);">
+                    <div style="background: var(--bg-tertiary); padding: 0.6rem 1rem; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--border-color);">
+                        <span style="width: 12px; height: 12px; border-radius: 50%; background: #ef4444;"></span>
+                        <span style="width: 12px; height: 12px; border-radius: 50%; background: #f59e0b;"></span>
+                        <span style="width: 12px; height: 12px; border-radius: 50%; background: #10b981;"></span>
+                        <span style="margin-left: 0.75rem; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--text-muted);">
+                            root@web-01:~
+                        </span>
+                    </div>
+                    <div style="padding: 1.25rem; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; line-height: 1.65; color: var(--text-secondary); background: var(--bg-inset);">
+                        <div><span style="color: var(--accent-success);">$</span> <span style="color: var(--text-primary);">free -h</span></div>
+                        <div style="color: var(--text-muted);">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;total&nbsp;&nbsp;used&nbsp;&nbsp;free&nbsp;&nbsp;available</div>
+                        <div>Mem:&nbsp;&nbsp;&nbsp;&nbsp;<span style="color: var(--accent-primary);">3.8Gi</span>&nbsp;&nbsp;<span style="color: var(--accent-success);">97Mi</span>&nbsp;&nbsp;2.9Gi&nbsp;&nbsp;<span style="color: var(--accent-success);">3.7Gi</span></div>
+                        <div>Swap:&nbsp;&nbsp;&nbsp;<span style="color: var(--accent-primary);">1.0Gi</span>&nbsp;&nbsp;<span style="color: var(--accent-success);">0B</span>&nbsp;&nbsp;&nbsp;1.0Gi&nbsp;&nbsp;<span style="color: var(--accent-success);">1.0Gi</span></div>
+                        <div style="margin-top: 0.6rem;"><span style="color: var(--accent-success);">$</span> <span style="color: var(--text-primary);">nproc</span></div>
+                        <div>4</div>
+                        <div style="margin-top: 0.6rem;"><span style="color: var(--accent-success);">$</span> <span class="cursor" style="color: var(--text-primary);">_</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================= LIVE STATS ============================= -->
+<section style="padding: 1rem 1.25rem 3rem;">
+    <div style="max-width: 1200px; margin: 0 auto;">
+        <div class="grid grid-4">
+            <div class="stat-card">
+                <div class="stat-icon primary"><i class="fas fa-server"></i></div>
+                <div class="stat-content">
+                    <div class="stat-label">Containers</div>
+                    <div class="stat-value">{{ counts.vps }}</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon success"><i class="fas fa-circle-nodes"></i></div>
+                <div class="stat-content">
+                    <div class="stat-label">Nodes online</div>
+                    <div class="stat-value">{{ counts.nodes }}</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon warning"><i class="fas fa-users"></i></div>
+                <div class="stat-content">
+                    <div class="stat-label">Customers</div>
+                    <div class="stat-value">{{ counts.users }}</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon danger"><i class="fas fa-shield-halved"></i></div>
+                <div class="stat-content">
+                    <div class="stat-label">Uptime SLA</div>
+                    <div class="stat-value">99.9%</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================= FEATURES ============================= -->
+<section style="padding: 2rem 1.25rem 3rem; background: var(--surface-overlay);">
+    <div style="max-width: 1200px; margin: 0 auto;">
+        <div style="text-align: center; margin-bottom: 2.5rem;">
+            <span class="badge badge-info" style="margin-bottom: 0.75rem;"><i class="fas fa-layer-group"></i> Platform</span>
+            <h2 style="font-size: clamp(1.6rem, 3.5vw, 2.2rem);">Everything a hosting panel needs</h2>
+            <p style="color: var(--text-secondary); max-width: 640px; margin: 0.5rem auto 0;">
+                Built for operators who run LXC at scale — and for the customers who just
+                want a fast box that stays up.
+            </p>
+        </div>
+
+        <div class="grid grid-3">
+            {% set feats = [
+                ('fa-bolt', 'accent-primary', '30-second provisioning',
+                 'Container is created, networked and booted while you watch the progress bar.'),
+                ('fa-memory', 'accent-success', 'Swap-locked memory',
+                 'Five layers of cgroup isolation so a noisy neighbour can never eat your RAM.'),
+                ('fa-microchip', 'accent-warning', 'CPU pinning',
+                 'Pin vCPUs to physical cores for predictable latency on latency-sensitive work.'),
+                ('fa-camera', 'accent-info', 'Scheduled snapshots',
+                 'Cron-like snapshot schedules with one-click restore and download.'),
+                ('fa-plug', 'accent-primary', 'Port forwarding',
+                 'Public host port to any container port, TCP or UDP, with per-VPS quotas.'),
+                ('fa-network-wired', 'accent-success', 'Routed public IPs',
+                 'Each VPS gets its own address with a full IP configuration screen.'),
+                ('fa-terminal', 'accent-warning', 'Browser console',
+                 'xterm.js console straight into the container — no SSH client needed.'),
+                ('fa-folder-tree', 'accent-info', 'File manager',
+                 'Browse, edit, upload, chmod, compress and extract inside the container.'),
+                ('fa-chart-line', 'accent-primary', 'Live metrics',
+                 'CPU, RAM, disk and network graphs streaming over Socket.IO.'),
+                ('fa-gauge-high', 'accent-success', 'Bandwidth quotas',
+                 'Per-VPS transfer limits with usage graphs and soft alerts.'),
+                ('fa-users-gear', 'accent-warning', 'Multi-node scheduling',
+                 'Capacity-aware placement, live migration and per-node circuit breakers.'),
+                ('fa-shield-halved', 'accent-info', 'Admin controls',
+                 'Suspend, renew, migrate, maintenance mode, backups and a full audit log.')
+            ] %}
+            {% for icon, color, title, text in feats %}
+            <div class="card" style="margin-bottom: 0;">
+                <div class="stat-icon" style="background-color: var(--{{ color }}); color: #fff; margin-bottom: 0.9rem;">
+                    <i class="fas {{ icon }}"></i>
+                </div>
+                <h3>{{ title }}</h3>
+                <p style="color: var(--text-secondary);">{{ text }}</p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div style="text-align: center; margin-top: 2rem;">
+            <a href="{{ url_for('public.features') }}" class="btn btn-outline">
+                All features <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- ============================= OS IMAGES ============================= -->
+<section style="padding: 3rem 1.25rem;">
+    <div style="max-width: 1200px; margin: 0 auto;">
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <span class="badge badge-success" style="margin-bottom: 0.75rem;"><i class="fab fa-linux"></i> Images</span>
+            <h2 style="font-size: clamp(1.6rem, 3.5vw, 2.2rem);">{{ os_images|length }} OS images, one click</h2>
+            <p style="color: var(--text-secondary); margin-top: 0.5rem;">Reinstall any of them at any time — your data volume stays intact.</p>
+        </div>
+        <div class="grid grid-4">
+            {% for os in os_images %}
+            <div class="card" style="margin-bottom: 0; text-align: center; padding: 1.25rem 0.75rem;">
+                <i class="{% if os.brands %}fab{% else %}fas{% endif %} {{ os.icon }}"
+                   style="font-size: 1.8rem; color: var(--accent-primary); margin-bottom: 0.6rem; display: block;"></i>
+                <div style="font-size: 0.85rem; font-weight: 500;">{{ os.name }}</div>
+                <div class="text-xs" style="color: var(--text-muted); margin-top: 0.2rem;">{{ os.slug }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- ============================= PRICING TEASER ============================= -->
+<section style="padding: 2rem 1.25rem 3rem; background: var(--surface-overlay);">
+    <div style="max-width: 1200px; margin: 0 auto;">
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <span class="badge badge-warning" style="margin-bottom: 0.75rem;"><i class="fas fa-tags"></i> Pricing</span>
+            <h2 style="font-size: clamp(1.6rem, 3.5vw, 2.2rem);">Flat monthly plans, no surprises</h2>
+        </div>
+        <div class="grid grid-4">
+            {% for plan in plans %}
+            <div class="card" style="margin-bottom: 0; position: relative; {% if plan.popular %}border-color: var(--accent-primary); box-shadow: 0 0 0 1px var(--accent-primary);{% endif %}">
+                {% if plan.popular %}
+                <span class="badge badge-info" style="position: absolute; top: -0.6rem; left: 50%; transform: translateX(-50%);">
+                    <i class="fas fa-star"></i> Most popular
+                </span>
+                {% endif %}
+                <div class="stat-label">{{ plan.name }}</div>
+                <div style="font-size: 2rem; font-weight: 700; margin: 0.35rem 0;">
+                    {{ currency_symbol }}{{ plan.price }}<span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 400;">/mo</span>
+                </div>
+                <ul style="list-style: none; padding: 0; margin: 0 0 1rem; color: var(--text-secondary); font-size: 0.85rem; line-height: 2;">
+                    <li><i class="fas fa-check" style="color: var(--accent-success); width: 1rem;"></i> {{ plan.cpu }} vCPU</li>
+                    <li><i class="fas fa-check" style="color: var(--accent-success); width: 1rem;"></i> {{ plan.ram_mb|mb }} RAM{% if plan.swap_mb %} + {{ plan.swap_mb|mb }} swap{% endif %}</li>
+                    <li><i class="fas fa-check" style="color: var(--accent-success); width: 1rem;"></i> {{ plan.disk_gb }} GB NVMe</li>
+                    <li><i class="fas fa-check" style="color: var(--accent-success); width: 1rem;"></i> {{ plan.bandwidth_gb }} GB transfer</li>
+                </ul>
+                {% if current_user %}
+                <a href="{{ url_for('app.vps_create') }}?plan={{ plan.slug }}" class="btn btn-primary btn-block">Deploy</a>
+                {% else %}
+                <a href="{{ url_for('public.register') }}" class="btn btn-primary btn-block">Deploy</a>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- ============================= FAQ + CTA ============================= -->
+<section style="padding: 3rem 1.25rem;">
+    <div style="max-width: 1200px; margin: 0 auto;">
+        <div class="grid grid-2" style="align-items: start;">
+            <div>
+                <h2 style="margin-bottom: 1.25rem;">Frequently asked</h2>
+                {% set faqs = [
+                    ('Is this real virtualisation?',
+                     'Containers run as LXC on Proxmox hosts. You get a real root shell, systemd, kernel module access where allowed, and hard memory isolation via cgroups.'),
+                    ('Can I use my own ISO?',
+                     'Not yet — pick from the ' ~ (os_images|length) ~ ' images above and reinstall whenever you like. Custom rootfs upload is on the roadmap.'),
+                    ('How does port forwarding work?',
+                     'We allocate a public host port and DNAT it to any port inside your container, TCP or UDP. Manage it under Port Forwarding.'),
+                    ('Do you take backups?',
+                     'Yes — snapshot schedules per VPS, plus full database backups taken by the admin panel. You can restore any snapshot in one click.'),
+                    ('Is there an API?',
+                     'Everything the UI does is available over REST with a per-user API key. See the docs page for endpoints.')
+                ] %}
+                {% for q, a in faqs %}
+                <div class="card" style="padding: 0.9rem 1.1rem;">
+                    <h3 style="font-size: 0.95rem; margin-bottom: 0.35rem;">{{ q }}</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.85rem;">{{ a }}</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="card" style="text-align: center; padding: 2.5rem 1.5rem; background: var(--gradient-primary); border: none;">
+                <i class="fas fa-rocket" style="font-size: 2.2rem; color: #fff; margin-bottom: 1rem;"></i>
+                <h2 style="color: #fff; margin-bottom: 0.75rem;">Deploy in under 30 seconds</h2>
+                <p style="color: rgba(255,255,255,0.85); margin-bottom: 1.5rem;">
+                    No sales call, no setup fee. Create an account and your first container is
+                    running before the kettle boils.
+                </p>
+                {% if current_user %}
+                <a href="{{ url_for('app.vps_create') }}" class="btn btn-lg"
+                   style="background: #fff; color: var(--gradient-start); border: none;">
+                    <i class="fas fa-plus"></i> Create a VPS
+                </a>
+                {% else %}
+                <a href="{{ url_for('public.register') }}" class="btn btn-lg"
+                   style="background: #fff; color: var(--gradient-start); border: none;">
+                    <i class="fas fa-rocket"></i> Create free account
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

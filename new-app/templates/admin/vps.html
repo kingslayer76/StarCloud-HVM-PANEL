@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}All VPS — Admin{% endblock %}
+{% block header_title %}All VPS{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}" class="breadcrumb-item">Admin</a>
+    <i class="fas fa-chevron-right breadcrumb-separator"></i>
+    <span class="breadcrumb-item active">All VPS</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div class="card-title"><i class="fas fa-server"></i> Every container ({{ vps_list|length }})</div>
+        <div class="tabs" style="margin-bottom: 0;">
+            <a href="{{ url_for('admin.vps') }}" class="tab {% if not active_status %}active{% endif %}">All</a>
+            {% for st in ['running','stopped','installing','reinstalling','migrating','suspended'] %}
+            <a href="{{ url_for('admin.vps', status=st) }}" class="tab {% if active_status == st %}active{% endif %}">{{ st|capitalize }}</a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>Name</th><th>Owner</th><th>OS</th><th>Spec</th><th>IP</th><th>Status</th><th>Expires</th><th></th></tr></thead>
+            <tbody>
+                {% for v in vps_list %}
+                <tr>
+                    <td style="color: var(--text-primary); font-weight: 500;">
+                        {{ v.name }}
+                        <div class="text-xs" style="color: var(--text-muted);">{{ v.hostname }}</div>
+                    </td>
+                    <td>{{ v.username }}</td>
+                    <td>{{ v.os }}</td>
+                    <td>{{ v.cpu_cores }}C / {{ v.ram_mb|mb }} / {{ v.disk_gb }}G</td>
+                    <td><code>{{ v.ip }}</code></td>
+                    <td>
+                        {% if v.status == 'running' %}<span class="badge badge-success">Running</span>
+                        {% elif v.status in ('installing','reinstalling','migrating') %}<span class="badge badge-warning">{{ v.status|capitalize }} {{ v.install_pct }}%</span>
+                        {% elif v.status == 'suspended' %}<span class="badge badge-danger">Suspended</span>
+                        {% else %}<span class="badge badge-secondary">Stopped</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if v.expires_at %}
+                            {% set days = ((v.expires_at - now()) / 86400)|int %}
+                            {% if days < 0 %}<span class="badge badge-expired">Expired</span>
+                            {% elif days <= 3 %}<span class="badge badge-expiring-soon">{{ days }}d</span>
+                            {% elif days <= 7 %}<span class="badge badge-warning">{{ days }}d</span>
+                            {% else %}<span class="badge badge-success">{{ days }}d</span>{% endif %}
+                        {% else %}<span class="badge badge-secondary"><i class="fas fa-infinity"></i></span>{% endif %}
+                    </td>
+                    <td>
+                        <div class="row-actions">
+                            {% if v.suspended %}
+                            <form method="post" action="{{ url_for('admin.vps_unsuspend', vps_id=v.id) }}" class="inline-form">
+                                <button class="btn btn-success btn-sm" title="Unsuspend"><i class="fas fa-unlock"></i></button>
+                            </form>
+                            {% else %}
+                            <form method="post" action="{{ url_for('admin.vps_suspend', vps_id=v.id) }}" class="inline-form"
+                                  onsubmit="return confirm('Suspend {{ v.name }}?');">
+                                <button class="btn btn-warning btn-sm" title="Suspend"><i class="fas fa-lock"></i></button>
+                            </form>
+                            {% endif %}
+                            <form method="post" action="{{ url_for('admin.vps_renew', vps_id=v.id) }}" class="inline-form">
+                                <input type="hidden" name="months" value="1">
+                                <button class="btn btn-outline btn-sm" title="Renew 1 month"><i class="fas fa-rotate"></i></button>
+                            </form>
+                            <form method="post" action="{{ url_for('admin.vps_delete', vps_id=v.id) }}" class="inline-form"
+                                  onsubmit="return confirm('Delete {{ v.name }} permanently?');">
+                                <button class="btn btn-danger btn-sm" title="Delete"><i class="fas fa-trash"></i></button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" style="text-align: center; color: var(--text-muted);">No containers match this filter.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

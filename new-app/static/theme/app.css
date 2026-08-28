@@ -1,0 +1,54 @@
+/* =====================================================================
+   app.css — ONLY structural/behavioural extras that have no equivalent in
+   the panel's design system (cursors, tiny utility layouts, chart canvas
+   sizing). Every color, radius, shadow and font comes from
+   starcloud-theme.css tokens — nothing here overrides a theme value.
+   Rule from docs/THEME_SPEC.md §7: no new colors, radii or fonts.
+   ===================================================================== */
+
+/* Blinking terminal caret used by the landing-page mock */
+.cursor { animation: app-blink 1.1s steps(1) infinite; }
+@keyframes app-blink { 50% { opacity: 0; } }
+
+/* Keep Chart.js canvases inside their cards at every breakpoint */
+.chart-wrap { position: relative; height: 220px; }
+.chart-wrap canvas { max-height: 220px; }
+@media (max-width: 768px) {
+    .chart-wrap { height: 170px; }
+    .chart-wrap canvas { max-height: 170px; }
+}
+
+/* Row of inline actions inside a table cell */
+.row-actions { display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center; }
+
+/* Small inline form used inside table rows / card footers */
+.inline-form { display: inline-flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; margin: 0; }
+.inline-form .form-control { min-height: 30px; padding: 0.25rem 0.6rem; font-size: 0.78rem; width: auto; }
+
+/* Stacked key/value list (VPS overview, system info) */
+.kv { display: grid; grid-template-columns: minmax(110px, 40%) 1fr; gap: 0.45rem 0.75rem; font-size: 0.85rem; }
+.kv dt { color: var(--text-muted); }
+.kv dd { color: var(--text-primary); margin: 0; word-break: break-word; }
+@media (max-width: 420px) {
+    .kv { grid-template-columns: 1fr; gap: 0.1rem 0; }
+    .kv dd { margin-bottom: 0.45rem; }
+}
+
+/* Copy-to-clipboard affordance */
+.copyable { cursor: pointer; }
+.copyable:hover { color: var(--accent-primary); }
+
+/* Theme swatch grid in Profile → Theme */
+.swatch-row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.swatch-row input[type="color"] {
+    width: 40px; height: 36px; padding: 2px; border: 1px solid var(--input-border);
+    border-radius: var(--border-radius-sm); background: var(--input-bg); cursor: pointer;
+}
+
+/* Range inputs inherit the accent so they follow the theme */
+input[type="range"] { accent-color: var(--accent-primary); width: 100%; }
+
+/* Public-page nav: hide the off-canvas sidebar on desktop, it is a mobile drawer */
+@media (min-width: 769px) {
+    .sidebar.public-drawer { transform: translateX(calc(-1 * var(--sidebar-width))); }
+}

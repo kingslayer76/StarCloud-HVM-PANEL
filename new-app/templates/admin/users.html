@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}Users — Admin{% endblock %}
+{% block header_title %}Users{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}" class="breadcrumb-item">Admin</a>
+    <i class="fas fa-chevron-right breadcrumb-separator"></i>
+    <span class="breadcrumb-item active">Users</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-2" style="align-items: start;">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fas fa-users"></i> All users ({{ users|length }})</div>
+            <form method="get" action="{{ url_for('admin.users') }}" class="inline-form">
+                <input class="form-control" name="q" value="{{ search }}" placeholder="Search username or email">
+                <button class="btn btn-outline btn-sm"><i class="fas fa-magnifying-glass"></i></button>
+            </form>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>User</th><th>VPS</th><th>Role</th><th>Status</th><th>Joined</th><th></th></tr></thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr>
+                        <td style="color: var(--text-primary); font-weight: 500;">
+                            {{ u.username }}
+                            <div class="text-xs" style="color: var(--text-muted);">{{ u.email }}</div>
+                        </td>
+                        <td>{{ u.vps_count }}</td>
+                        <td>{% if u.is_admin %}<span class="badge badge-warning"><i class="fas fa-shield-halved"></i> Admin</span>{% else %}<span class="badge badge-secondary">User</span>{% endif %}</td>
+                        <td>
+                            {% if u.is_suspended %}<span class="badge badge-danger">Suspended</span>
+                            {% elif not u.is_active %}<span class="badge badge-secondary">Inactive</span>
+                            {% else %}<span class="badge badge-success">Active</span>{% endif %}
+                            {% if u.totp_enabled %}<span class="badge badge-info" title="2FA enabled"><i class="fas fa-shield"></i></span>{% endif %}
+                        </td>
+                        <td>{{ u.created_at|dt('%d %b %Y') }}</td>
+                        <td><button class="btn btn-outline btn-sm" data-modal-open="edit{{ u.id }}"><i class="fas fa-pen"></i></button></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" style="text-align: center; color: var(--text-muted);">No users found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><div class="card-title"><i class="fas fa-user-plus"></i> Create a user</div></div>
+        <form method="post" action="{{ url_for('admin.user_create') }}">
+            <div class="form-group">
+                <label class="form-label" for="username">Username</label>
+                <input class="form-control" id="username" name="username" required minlength="3" pattern="[A-Za-z0-9._-]+">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="email">Email</label>
+                <input class="form-control" id="email" name="email" type="email" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="password">Password</label>
+                <input class="form-control" id="password" name="password" type="text" required minlength="8">
+                <div class="text-xs" style="color: var(--text-muted); margin-top: 0.3rem;">Share it with the user; they can change it later.</div>
+            </div>
+            <div class="form-group">
+                <label style="display: flex; gap: 0.5rem; align-items: center; font-size: 0.85rem;">
+                    <input type="checkbox" name="is_admin" value="1"> Grant administrator access
+                </label>
+            </div>
+            <button class="btn btn-primary btn-block"><i class="fas fa-plus"></i> Create user</button>
+        </form>
+    </div>
+</div>
+
+{% for u in users %}
+<div class="modal" id="edit{{ u.id }}">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>{{ u.username }}</h3>
+            <button class="modal-close" data-modal-close><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <form method="post" action="{{ url_for('admin.user_edit', user_id=u.id) }}" id="editForm{{ u.id }}">
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input class="form-control" name="email" type="email" value="{{ u.email }}" required>
+                </div>
+                <div class="form-group">
+                    <label style="display: flex; gap: 0.5rem; align-items: center; font-size: 0.85rem; margin-bottom: 0.4rem;">
+                        <input type="checkbox" name="is_admin" value="1" {% if u.is_admin %}checked{% endif %}> Administrator
+                    </label>
+                    <label style="display: flex; gap: 0.5rem; align-items: center; font-size: 0.85rem; margin-bottom: 0.4rem;">
+                        <input type="checkbox" name="is_active" value="1" {% if u.is_active %}checked{% endif %}> Active (can sign in)
+                    </label>
+                    <label style="display: flex; gap: 0.5rem; align-items: center; font-size: 0.85rem;">
+                        <input type="checkbox" name="is_suspended" value="1" {% if u.is_suspended %}checked{% endif %}> Suspended
+                    </label>
+                </div>
+            </form>
+
+            <div class="stat-label" style="margin: 0.9rem 0 0.35rem;">Reset password</div>
+            <form method="post" action="{{ url_for('admin.user_reset_password', user_id=u.id) }}" class="inline-form" id="pwForm{{ u.id }}"
+                  onsubmit="return confirm('Reset the password for {{ u.username }}?');">
+                <input class="form-control" name="password" minlength="8" placeholder="new password (8+)" style="flex: 1; min-width: 150px;">
+                <button class="btn btn-warning btn-sm"><i class="fas fa-key"></i> Reset</button>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <form method="post" action="{{ url_for('admin.user_delete', user_id=u.id) }}" class="inline-form"
+                  onsubmit="return confirm('Delete {{ u.username }} and ALL their VPS? This cannot be undone.');">
+                <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> Delete</button>
+            </form>
+            <button class="btn btn-outline" data-modal-close>Cancel</button>
+            <button class="btn btn-primary" form="editForm{{ u.id }}"><i class="fas fa-check"></i> Save</button>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
