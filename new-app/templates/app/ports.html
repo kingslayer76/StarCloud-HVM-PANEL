@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Port Forwarding — {{ panel_name }}{% endblock %}
+{% block header_title %}Port Forwarding{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb">
+    <a href="{{ url_for('app.dashboard') }}" class="breadcrumb-item">Home</a>
+    <i class="fas fa-chevron-right breadcrumb-separator"></i>
+    <span class="breadcrumb-item active">Port Forwarding</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="alert alert-info">
+    <i class="fas fa-circle-info"></i>
+    <span>Each forward maps a public host port to a port inside your container. Use
+          <code>http://&lt;node-ip&gt;:&lt;host-port&gt;</code> to reach the service.</span>
+</div>
+
+<div class="grid grid-2" style="align-items: start;">
+    <div class="card">
+        <div class="card-header"><div class="card-title"><i class="fas fa-plus"></i> Add a forward</div></div>
+        {% if vps_list %}
+        <form method="post" action="{{ url_for('app.port_add') }}">
+            <div class="form-group">
+                <label class="form-label" for="vps_id">Container</label>
+                <select class="form-control" id="vps_id" name="vps_id" required>
+                    {% for v in vps_list %}
+                    <option value="{{ v.id }}">{{ v.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="target_port">Target port (inside container)</label>
+                    <input class="form-control" id="target_port" name="target_port" type="number" min="1" max="65535"
+                           required placeholder="8080">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="protocol">Protocol</label>
+                    <select class="form-control" id="protocol" name="protocol">
+                        <option value="tcp">TCP</option>
+                        <option value="udp">UDP</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="label">Label (optional)</label>
+                <input class="form-control" id="label" name="label" maxlength="40" placeholder="Web panel">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block"><i class="fas fa-plug"></i> Create forward</button>
+        </form>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-server"></i>
+            <h3>No containers yet</h3>
+            <p>Create a VPS first, then come back to forward ports.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-header"><div class="card-title"><i class="fas fa-plug"></i> Active forwards ({{ forwards|length }})</div></div>
+        {% if forwards %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>VPS</th><th>Host port</th><th>Target</th><th>Proto</th><th>Label</th><th></th></tr></thead>
+                <tbody>
+                    {% for f in forwards %}
+                    <tr>
+                        <td>{{ f.vps_name }}</td>
+                        <td><code>{{ f.host_port }}</code></td>
+                        <td><code>{{ f.target_port }}</code></td>
+                        <td><span class="badge badge-secondary">{{ f.protocol|upper }}</span></td>
+                        <td>{{ f.label or '—' }}</td>
+                        <td>
+                            <form method="post" action="{{ url_for('app.port_delete', forward_id=f.id) }}" class="inline-form"
+                                  onsubmit="return confirm('Remove this forward?');">
+                                <button class="btn btn-icon btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-plug"></i>
+            <h3>No forwards yet</h3>
+            <p>Add one on the left — a free public port is allocated automatically.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

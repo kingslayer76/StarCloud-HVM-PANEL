@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Nodes — Admin{% endblock %}
+{% block header_title %}Nodes{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}" class="breadcrumb-item">Admin</a>
+    <i class="fas fa-chevron-right breadcrumb-separator"></i>
+    <span class="breadcrumb-item active">Nodes</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-2" style="align-items: start;">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fas fa-circle-nodes"></i> Fleet ({{ nodes|length }})</div>
+        </div>
+        {% if nodes %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>Host</th><th>Region</th><th>Capacity</th><th>Used</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    {% for n in nodes %}
+                    <tr>
+                        <td style="color: var(--text-primary); font-weight: 500;">
+                            {{ n.hostname }}
+                            <div class="text-xs" style="color: var(--text-muted);">{{ n.ip }}:{{ n.port }}</div>
+                        </td>
+                        <td>{{ n.region }}</td>
+                        <td>{{ n.cpu_cores }} cores · {{ n.ram_mb|mb }} · {{ n.disk_gb }}G</td>
+                        <td>
+                            <div class="text-xs" style="color: var(--text-secondary); margin-bottom: 0.25rem;">
+                                {{ n.vps_count }} VPS · {{ n.cpu_used }}/{{ n.cpu_cores }} cores
+                            </div>
+                            <div class="progress" style="width: 90px;">
+                                <div class="progress-bar {% if n.cpu_cores and n.cpu_used / n.cpu_cores > 0.85 %}danger{% elif n.cpu_cores and n.cpu_used / n.cpu_cores > 0.65 %}warning{% else %}success{% endif %}"
+                                     style="width: {{ ((n.cpu_used / (n.cpu_cores or 1)) * 100)|round|int }}%;"></div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if n.status == 'online' %}<span class="status-indicator"><span class="status-dot running"></span> Online</span>
+                            {% elif n.status == 'maintenance' %}<span class="status-indicator"><span class="status-dot suspended"></span> Maint.</span>
+                            {% else %}<span class="status-indicator"><span class="status-dot stopped"></span> Offline</span>{% endif %}
+                            <div class="text-xs" style="color: var(--text-muted);">{{ n.last_check|dt('%d %b %H:%M') if n.last_check else 'never checked' }}</div>
+                        </td>
+                        <td>
+                            <div class="row-actions">
+                                <form method="post" action="{{ url_for('admin.node_check', node_id=n.id) }}" class="inline-form">
+                                    <button class="btn btn-icon btn-outline btn-sm" title="Check now"><i class="fas fa-heart-pulse"></i></button>
+                                </form>
+                                <button class="btn btn-icon btn-outline btn-sm" data-modal-open="node{{ n.id }}" title="Edit"><i class="fas fa-pen"></i></button>
+                                <form method="post" action="{{ url_for('admin.node_delete', node_id=n.id) }}" class="inline-form"
+                                      onsubmit="return confirm('Delete node {{ n.hostname }}?');">
+                                    <button class="btn btn-icon btn-danger btn-sm" title="Delete"><i class="fas fa-trash"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state"><i class="fas fa-circle-nodes"></i><h3>No nodes yet</h3><p>Add your first Proxmox host on the right.</p></div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-header"><div class="card-title"><i class="fas fa-plus"></i> Add a node</div></div>
+        <form method="post" action="{{ url_for('admin.node_create') }}">
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="hostname">Hostname</label>
+                    <input class="form-control" id="hostname" name="hostname" required placeholder="blr-edge-03">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="ip">IP address</label>
+                    <input class="form-control" id="ip" name="ip" required placeholder="10.20.0.13">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="region">Region</label>
+                    <input class="form-control" id="region" name="region" value="ap-south-1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="port">Agent port</label>
+                    <input class="form-control" id="port" name="port" type="number" min="1" max="65535" value="8089">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="cpu_cores">CPU cores</label>
+                    <input class="form-control" id="cpu_cores" name="cpu_cores" type="number" min="1" max="256" value="16">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="ram_mb">RAM (MB)</label>
+                    <input class="form-control" id="ram_mb" name="ram_mb" type="number" min="512" value="65536">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="disk_gb">Disk (GB)</label>
+                <input class="form-control" id="disk_gb" name="disk_gb" type="number" min="10" value="1000">
+            </div>
+            <button class="btn btn-primary btn-block"><i class="fas fa-plus"></i> Add node</button>
+        </form>
+    </div>
+</div>
+
+{% for n in nodes %}
+<div class="modal" id="node{{ n.id }}">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>{{ n.hostname }}</h3>
+            <button class="modal-close" data-modal-close><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <form method="post" action="{{ url_for('admin.node_edit', node_id=n.id) }}" id="nodeForm{{ n.id }}">
+                <div class="grid grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Region</label>
+                        <input class="form-control" name="region" value="{{ n.region }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <select class="form-control" name="status">
+                            {% for st in ['online','maintenance','offline'] %}
+                            <option value="{{ st }}" {% if n.status == st %}selected{% endif %}>{{ st|capitalize }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">CPU cores</label>
+                        <input class="form-control" name="cpu_cores" type="number" min="1" max="256" value="{{ n.cpu_cores }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">RAM (MB)</label>
+                        <input class="form-control" name="ram_mb" type="number" min="512" value="{{ n.ram_mb }}">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Disk (GB)</label>
+                    <input class="form-control" name="disk_gb" type="number" min="10" value="{{ n.disk_gb }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Notes</label>
+                    <textarea class="form-control" name="notes" rows="3">{{ n.notes or '' }}</textarea>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" data-modal-close>Cancel</button>
+            <button class="btn btn-primary" form="nodeForm{{ n.id }}"><i class="fas fa-check"></i> Save</button>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

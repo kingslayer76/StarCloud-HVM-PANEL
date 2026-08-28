@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Settings — Admin{% endblock %}
+{% block header_title %}Settings{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}" class="breadcrumb-item">Admin</a>
+    <i class="fas fa-chevron-right breadcrumb-separator"></i>
+    <span class="breadcrumb-item active">Settings</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<form method="post" action="{{ url_for('admin.settings') }}">
+    <div class="grid grid-2" style="align-items: start;">
+        <div>
+            <div class="card">
+                <div class="card-header"><div class="card-title"><i class="fas fa-building"></i> Branding</div></div>
+                <div class="form-group">
+                    <label class="form-label" for="site_name">Site name</label>
+                    <input class="form-control" id="site_name" name="site_name" value="{{ settings.site_name }}" required>
+                    <div class="text-xs" style="color: var(--text-muted); margin-top: 0.3rem;">Shown in the sidebar, header and page titles.</div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="footer_text">Footer text</label>
+                    <input class="form-control" id="footer_text" name="footer_text" value="{{ settings.footer_text }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="support_email">Support email</label>
+                    <input class="form-control" id="support_email" name="support_email" type="email" value="{{ settings.support_email }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="currency">Currency</label>
+                    <select class="form-control" id="currency" name="currency">
+                        {% for c in ['INR','USD','EUR','GBP'] %}
+                        <option value="{{ c }}" {% if settings.currency == c %}selected{% endif %}>{{ c }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><div class="card-title"><i class="fas fa-user-plus"></i> Access</div></div>
+                <div class="form-group">
+                    <label style="display: flex; gap: 0.5rem; align-items: center; font-size: 0.88rem;">
+                        <input type="checkbox" name="registration_enabled" value="1" {% if settings.registration_enabled == '1' %}checked{% endif %}>
+                        Allow public registration
+                    </label>
+                    <div class="text-xs" style="color: var(--text-muted); margin-top: 0.3rem;">
+                        When off, the register button disappears and only admins can create accounts.
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="max_vps_per_user">Max VPS per user</label>
+                    <input class="form-control" id="max_vps_per_user" name="max_vps_per_user" type="number"
+                           min="1" max="100" value="{{ settings.max_vps_per_user }}">
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="card">
+                <div class="card-header"><div class="card-title"><i class="fas fa-palette"></i> Default theme</div></div>
+                <div class="form-group">
+                    <label class="form-label" for="theme_mode">Mode for new visitors</label>
+                    <select class="form-control" id="theme_mode" name="theme_mode">
+                        {% for m in ['dark','light','auto'] %}
+                        <option value="{{ m }}" {% if settings.theme_mode == m %}selected{% endif %}>{{ m|capitalize }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="text-xs" style="color: var(--text-muted); margin-top: 0.3rem;">
+                        Logged-in users keep their own preference (Profile → Theme).
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><div class="card-title"><i class="fas fa-video"></i> Video background</div></div>
+                <div class="form-group">
+                    <label style="display: flex; gap: 0.5rem; align-items: center; font-size: 0.88rem;">
+                        <input type="checkbox" name="video_background_enabled" value="1"
+                               {% if settings.video_background_enabled == '1' %}checked{% endif %}>
+                        Show animated video background
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="video_background_url">MP4 URL</label>
+                    <input class="form-control" id="video_background_url" name="video_background_url"
+                           value="{{ settings.video_background_url }}">
+                    <div class="text-xs" style="color: var(--text-muted); margin-top: 0.3rem;">
+                        Hidden automatically on screens under 768px.
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><div class="card-title"><i class="fas fa-screwdriver-wrench"></i> Maintenance message</div></div>
+                <div class="form-group">
+                    <label class="form-label" for="maintenance_message">Message shown to users</label>
+                    <textarea class="form-control" id="maintenance_message" name="maintenance_message"
+                              rows="3">{{ settings.maintenance_message }}</textarea>
+                </div>
+                <a href="{{ url_for('admin.maintenance') }}" class="btn btn-outline btn-sm">
+                    <i class="fas fa-toggle-on"></i> Toggle maintenance mode
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="position: sticky; bottom: 1rem; z-index: 5;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+            <span class="text-muted-fg" style="font-size: 0.82rem;">
+                <i class="fas fa-circle-info"></i> Changes apply immediately to every page.
+            </span>
+            <button type="submit" class="btn btn-primary btn-lg"><i class="fas fa-check"></i> Save settings</button>
+        </div>
+    </div>
+</form>
+{% endblock %}

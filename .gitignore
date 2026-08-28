@@ -21,3 +21,6 @@ backups/
 .venv
 venv/
 ENV/
+
+# New app runtime data (sqlite + backups)
+new-app/data/

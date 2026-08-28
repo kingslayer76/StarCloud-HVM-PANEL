@@ -1,0 +1,74 @@
+{% extends "public_base.html" %}
+
+{% block title %}Status — {{ panel_name }}{% endblock %}
+
+{% block content %}
+<section style="padding: 3rem 1.25rem 1.5rem;">
+    <div style="max-width: 1000px; margin: 0 auto; text-align: center;">
+        <span class="badge {% if online == total and total > 0 %}badge-success{% else %}badge-warning{% endif %}" style="margin-bottom: 0.75rem;">
+            <i class="fas fa-heart-pulse"></i> {{ online }}/{{ total }} nodes online
+        </span>
+        <h1 style="font-size: clamp(1.8rem, 4vw, 2.4rem); margin-bottom: 0.75rem;">
+            {% if online == total and total > 0 %}All systems operational
+            {% elif online == 0 %}Major outage
+            {% else %}Partial degradation{% endif %}
+        </h1>
+        <p style="color: var(--text-secondary);">Updated {{ now()|int|dt('%d %b %Y, %H:%M') }} &middot; refreshes every 30 seconds</p>
+    </div>
+</section>
+
+<section style="padding: 1rem 1.25rem 3.5rem;">
+    <div style="max-width: 1000px; margin: 0 auto;">
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title"><i class="fas fa-circle-nodes"></i> Node health</div>
+                <button class="btn btn-outline btn-sm" onclick="location.reload()"><i class="fas fa-rotate"></i> Refresh</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead><tr><th>Node</th><th>Region</th><th>Last check</th><th>Status</th></tr></thead>
+                    <tbody>
+                        {% for node in nodes %}
+                        <tr>
+                            <td style="color: var(--text-primary); font-weight: 500;">{{ node.hostname }}</td>
+                            <td>{{ node.region }}</td>
+                            <td>{{ node.last_check|dt if node.last_check else 'never' }}</td>
+                            <td>
+                                {% if node.status == 'online' %}
+                                <span class="badge badge-success"><i class="fas fa-check"></i> Operational</span>
+                                {% elif node.status == 'maintenance' %}
+                                <span class="badge badge-warning"><i class="fas fa-screwdriver-wrench"></i> Maintenance</span>
+                                {% else %}
+                                <span class="badge badge-danger"><i class="fas fa-xmark"></i> Offline</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">No nodes registered.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="grid grid-3">
+            <div class="stat-card">
+                <div class="stat-icon success"><i class="fas fa-gauge-high"></i></div>
+                <div class="stat-content"><div class="stat-label">Uptime (90d)</div><div class="stat-value">99.95%</div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon primary"><i class="fas fa-stopwatch"></i></div>
+                <div class="stat-content"><div class="stat-label">Avg deploy</div><div class="stat-value">27s</div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon warning"><i class="fas fa-headset"></i></div>
+                <div class="stat-content"><div class="stat-label">Support</div><div class="stat-value">{{ support_email }}</div></div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>setTimeout(function () { location.reload(); }, 30000);</script>
+{% endblock %}

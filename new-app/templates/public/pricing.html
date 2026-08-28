@@ -1,0 +1,83 @@
+{% extends "public_base.html" %}
+
+{% block title %}Pricing — {{ panel_name }}{% endblock %}
+
+{% block content %}
+<section style="padding: 3rem 1.25rem 1.5rem;">
+    <div style="max-width: 1200px; margin: 0 auto; text-align: center;">
+        <span class="badge badge-warning" style="margin-bottom: 0.75rem;"><i class="fas fa-tags"></i> Pricing</span>
+        <h1 style="font-size: clamp(1.8rem, 4vw, 2.6rem); margin-bottom: 0.75rem;">Flat monthly plans</h1>
+        <p style="color: var(--text-secondary); max-width: 640px; margin: 0 auto;">
+            Every plan includes snapshots, port forwarding, the browser console, the REST API
+            and 99.9% uptime. Prices in {{ currency }}, billed monthly.
+        </p>
+    </div>
+</section>
+
+<section style="padding: 1rem 1.25rem 2.5rem;">
+    <div style="max-width: 1200px; margin: 0 auto;">
+        <div class="grid grid-4" style="align-items: stretch;">
+            {% for plan in plans %}
+            <div class="card" style="margin-bottom: 0; display: flex; flex-direction: column; position: relative;
+                 {% if plan.popular %}border-color: var(--accent-primary); box-shadow: 0 0 0 1px var(--accent-primary);{% endif %}">
+                {% if plan.popular %}
+                <span class="badge badge-info" style="position: absolute; top: -0.6rem; left: 50%; transform: translateX(-50%);">
+                    <i class="fas fa-star"></i> Most popular
+                </span>
+                {% endif %}
+                <div class="stat-label">{{ plan.name }}</div>
+                <div style="font-size: 2.2rem; font-weight: 700; line-height: 1.1; margin: 0.4rem 0 0.15rem;">
+                    {{ currency_symbol }}{{ plan.price }}
+                </div>
+                <div style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 0.9rem;">per month</div>
+                <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1rem;">{{ plan.blurb }}</p>
+
+                <ul style="list-style: none; padding: 0; margin: 0 0 1.25rem; color: var(--text-secondary); font-size: 0.85rem; line-height: 2.1; flex: 1;">
+                    <li><i class="fas fa-check" style="color: var(--accent-success); width: 1.1rem;"></i> {{ plan.cpu }} vCPU</li>
+                    <li><i class="fas fa-check" style="color: var(--accent-success); width: 1.1rem;"></i> {{ plan.ram_mb|mb }} RAM</li>
+                    <li>{% if plan.swap_mb %}<i class="fas fa-check" style="color: var(--accent-success); width: 1.1rem;"></i>{% else %}<i class="fas fa-minus" style="color: var(--text-muted); width: 1.1rem;"></i>{% endif %} {{ plan.swap_mb|mb }} swap</li>
+                    <li><i class="fas fa-check" style="color: var(--accent-success); width: 1.1rem;"></i> {{ plan.disk_gb }} GB NVMe</li>
+                    <li><i class="fas fa-check" style="color: var(--accent-success); width: 1.1rem;"></i> {{ plan.bandwidth_gb }} GB transfer</li>
+                    <li><i class="fas fa-check" style="color: var(--accent-success); width: 1.1rem;"></i> {{ plan.ports }} port forwards</li>
+                    <li><i class="fas fa-check" style="color: var(--accent-success); width: 1.1rem;"></i> {{ plan.snapshots }} snapshots</li>
+                </ul>
+
+                {% if current_user %}
+                <a href="{{ url_for('app.vps_create') }}?plan={{ plan.slug }}"
+                   class="btn {% if plan.popular %}btn-primary{% else %}btn-outline{% endif %} btn-block">
+                    <i class="fas fa-rocket"></i> Deploy {{ plan.name }}
+                </a>
+                {% else %}
+                <a href="{{ url_for('public.register') }}"
+                   class="btn {% if plan.popular %}btn-primary{% else %}btn-outline{% endif %} btn-block">
+                    <i class="fas fa-rocket"></i> Get started
+                </a>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section style="padding: 1rem 1.25rem 3.5rem;">
+    <div style="max-width: 1000px; margin: 0 auto;">
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title"><i class="fas fa-circle-question"></i> Billing details</div>
+            </div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead><tr><th>Term</th><th>What it means</th></tr></thead>
+                    <tbody>
+                        <tr><td>Billing period</td><td>1, 3, 6 or 12 months. Longer terms are discounted at checkout.</td></tr>
+                        <tr><td>Renewal</td><td>VPS expire on their anniversary; admins can renew from the Expiring VPS screen.</td></tr>
+                        <tr><td>Suspension</td><td>Expired containers are suspended, not deleted. Data is kept for 14 days.</td></tr>
+                        <tr><td>Refunds</td><td>7-day refund on the first invoice of a new plan, no questions asked.</td></tr>
+                        <tr><td>Overage</td><td>Bandwidth over the plan limit is throttled, never billed unexpectedly.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

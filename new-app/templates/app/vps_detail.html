@@ -1,0 +1,503 @@
+{% extends "base.html" %}
+
+{% block title %}{{ vps.name }} — {{ panel_name }}{% endblock %}
+{% block header_title %}{{ vps.name }}{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb">
+    <a href="{{ url_for('app.dashboard') }}" class="breadcrumb-item">Home</a>
+    <i class="fas fa-chevron-right breadcrumb-separator"></i>
+    <a href="{{ url_for('app.vps_list') }}" class="breadcrumb-item">My VPS</a>
+    <i class="fas fa-chevron-right breadcrumb-separator"></i>
+    <span class="breadcrumb-item active">{{ vps.name }}</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- ============ status strip ============ -->
+<div class="card">
+    <div class="card-header" style="margin-bottom: 0;">
+        <div style="display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap;">
+            <div class="stat-icon {% if vps.status == 'running' %}success{% elif vps.status == 'suspended' %}danger{% else %}warning{% endif %}">
+                <i class="fas fa-server"></i>
+            </div>
+            <div>
+                <div style="font-size: 1.1rem; font-weight: 600;">{{ vps.name }}</div>
+                <div class="text-xs" style="color: var(--text-muted);">
+                    {{ vps.hostname }} &middot; {{ vps.os }} &middot;
+                    {% if node %}node {{ node.hostname }}{% else %}no node{% endif %}
+                </div>
+            </div>
+            <span class="badge {{ badge.cls }}"><i class="fas {{ badge.icon }}"></i> {{ badge.text }}</span>
+            {% if vps.status == 'running' %}
+                <span class="status-indicator"><span class="status-dot running"></span> Running</span>
+            {% elif vps.status in ('installing','reinstalling','migrating') %}
+                <span class="status-indicator"><span class="status-dot suspended"></span> {{ vps.status|capitalize }} {{ vps.install_pct }}%</span>
+            {% elif vps.status == 'suspended' %}
+                <span class="status-indicator"><span class="status-dot suspended"></span> Suspended</span>
+            {% else %}
+                <span class="status-indicator"><span class="status-dot stopped"></span> Stopped</span>
+            {% endif %}
+        </div>
+
+        <div class="row-actions">
+            {% if vps.status == 'running' %}
+            <form method="post" action="{{ url_for('app.vps_control', vps_id=vps.id, action='stop') }}" class="inline-form">
+                <button class="btn btn-warning btn-sm"><i class="fas fa-stop"></i> <span class="btn-text-hide-xs">Stop</span></button>
+            </form>
+            {% else %}
+            <form method="post" action="{{ url_for('app.vps_control', vps_id=vps.id, action='start') }}" class="inline-form">
+                <button class="btn btn-success btn-sm" {% if vps.suspended %}disabled{% endif %}><i class="fas fa-play"></i> <span class="btn-text-hide-xs">Start</span></button>
+            </form>
+            {% endif %}
+            <form method="post" action="{{ url_for('app.vps_control', vps_id=vps.id, action='restart') }}" class="inline-form">
+                <button class="btn btn-outline btn-sm"><i class="fas fa-rotate"></i> <span class="btn-text-hide-xs">Restart</span></button>
+            </form>
+            <button class="btn btn-danger btn-sm" data-modal-open="reinstallModal"><i class="fas fa-compact-disc"></i> <span class="btn-text-hide-xs">Reinstall</span></button>
+        </div>
+    </div>
+
+    {% if vps.status in ('installing','reinstalling','migrating') %}
+    <div style="margin-top: 1rem;">
+        <div class="stat-label" style="margin-bottom: 0.35rem;">{{ vps.status|capitalize }} — {{ vps.install_pct }}%</div>
+        <div class="progress"><div class="progress-bar success" style="width: {{ vps.install_pct }}%;"></div></div>
+    </div>
+    {% endif %}
+
+    {% if vps.suspended %}
+    <div class="alert alert-danger" style="margin-top: 1rem; margin-bottom: 0;">
+        <i class="fas fa-ban"></i>
+        <span>This container is suspended by an administrator. Contact {{ support_email }} to restore it.</span>
+    </div>
+    {% endif %}
+</div>
+
+<!-- ============ tabs ============ -->
+<div class="tabs">
+    {% for key, label, icon in [('overview','Overview','fa-gauge-high'), ('snapshots','Snapshots','fa-camera'),
+                                ('network','Network','fa-plug'), ('console','Console','fa-terminal'),
+                                ('settings','Settings','fa-gear')] %}
+    <a href="{{ url_for('app.vps_detail', vps_id=vps.id, tab=key) }}" class="tab {% if tab == key %}active{% endif %}">
+        <i class="fas {{ icon }}"></i> {{ label }}
+    </a>
+    {% endfor %}
+</div>
+
+{% if tab == 'overview' %}
+<div class="grid grid-4">
+    <div class="stat-card">
+        <div class="stat-icon primary"><i class="fas fa-microchip"></i></div>
+        <div class="stat-content">
+            <div class="stat-label">CPU</div>
+            <div class="stat-value" id="mCpu">{{ metrics.cpu }}%</div>
+            <div class="stat-change">{{ vps.cpu_cores }} vCPU allocated</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon success"><i class="fas fa-memory"></i></div>
+        <div class="stat-content">
+            <div class="stat-label">Memory</div>
+            <div class="stat-value" id="mRam">{{ metrics.ram_used_mb|mb }}</div>
+            <div class="stat-change">of {{ metrics.ram_total_mb|mb }}{% if vps.swap_mb %} + {{ vps.swap_mb|mb }} swap{% endif %}</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon warning"><i class="fas fa-hard-drive"></i></div>
+        <div class="stat-content">
+            <div class="stat-label">Disk</div>
+            <div class="stat-value" id="mDisk">{{ metrics.disk_used_gb }} GB</div>
+            <div class="stat-change">of {{ metrics.disk_total_gb }} GB</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon danger"><i class="fas fa-stopwatch"></i></div>
+        <div class="stat-content">
+            <div class="stat-label">Uptime</div>
+            <div class="stat-value" id="mUptime">{{ metrics.uptime_sec|duration }}</div>
+            <div class="stat-change" id="mNet">↓ {{ metrics.net_in_kbps }} · ↑ {{ metrics.net_out_kbps }} kbps</div>
+        </div>
+    </div>
+</div>
+
+<div class="grid grid-2" style="align-items: start;">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fas fa-chart-area"></i> Live metrics</div>
+            <span class="badge badge-info"><i class="fas fa-circle"></i> 5s refresh</span>
+        </div>
+        <div class="chart-wrap"><canvas id="vpsChart"></canvas></div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><div class="card-title"><i class="fas fa-circle-info"></i> Details</div></div>
+        <dl class="kv">
+            <dt>Public IP</dt><dd><code>{{ vps.ip }}</code> <i class="fas fa-copy copyable" onclick="copyText('{{ vps.ip }}', this)"></i></dd>
+            <dt>Hostname</dt><dd><code>{{ vps.hostname }}</code></dd>
+            <dt>OS image</dt><dd>{{ vps.os }}</dd>
+            <dt>CPU</dt><dd>{{ vps.cpu_cores }} vCPU</dd>
+            <dt>Memory</dt><dd>{{ vps.ram_mb|mb }}{% if vps.swap_mb %} + {{ vps.swap_mb|mb }} swap{% endif %}</dd>
+            <dt>Disk</dt><dd>{{ vps.disk_gb }} GB NVMe</dd>
+            <dt>Bandwidth</dt><dd>{{ vps.bandwidth_gb }} GB / month</dd>
+            <dt>Node</dt><dd>{% if node %}{{ node.hostname }} ({{ node.region }}){% else %}—{% endif %}</dd>
+            <dt>Created</dt><dd>{{ vps.created_at|dt }}</dd>
+            <dt>Expires</dt><dd>{{ vps.expires_at|dt if vps.expires_at else 'never' }}</dd>
+        </dl>
+
+        <div style="margin-top: 1.25rem;">
+            <div class="stat-label" style="margin-bottom: 0.4rem;">Root password</div>
+            <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                <code id="rootPw" style="background: var(--bg-inset); padding: 0.4rem 0.6rem; border-radius: var(--border-radius-sm);
+                      border: 1px solid var(--border-color); font-size: 0.8rem; word-break: break-all;">••••••••••••</code>
+                <button class="btn btn-outline btn-sm" onclick="revealPw()"><i class="fas fa-eye"></i> Show</button>
+                <button class="btn btn-outline btn-sm" onclick="copyText(document.getElementById('rootPw').textContent, this)">
+                    <i class="fas fa-copy"></i> Copy
+                </button>
+                <form method="post" action="{{ url_for('app.vps_password', vps_id=vps.id) }}" class="inline-form">
+                    <button class="btn btn-warning btn-sm"><i class="fas fa-rotate"></i> Rotate</button>
+                </form>
+            </div>
+            <div class="text-xs" style="color: var(--text-muted); margin-top: 0.4rem;">
+                Rotating generates a new password immediately; you must reset it inside the container afterwards.
+            </div>
+            <div style="display: none;" id="pwData" data-pw="{{ vps.root_password or '' }}"></div>
+        </div>
+    </div>
+</div>
+
+{% elif tab == 'snapshots' %}
+<div class="card">
+    <div class="card-header">
+        <div class="card-title"><i class="fas fa-camera"></i> Snapshots ({{ snapshots|length }})</div>
+    </div>
+    <form method="post" action="{{ url_for('app.snapshot_create', vps_id=vps.id) }}" class="inline-form" style="margin-bottom: 1rem;">
+        <input class="form-control" name="name" placeholder="snapshot name (optional)" style="min-width: 220px;">
+        <button class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Take snapshot</button>
+    </form>
+
+    {% if snapshots %}
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>Name</th><th>Size</th><th>Type</th><th>Created</th><th></th></tr></thead>
+            <tbody>
+                {% for s in snapshots %}
+                <tr>
+                    <td style="color: var(--text-primary);">{{ s.name }}</td>
+                    <td>{{ s.size_mb|mb }}</td>
+                    <td>
+                        {% if s.scheduled %}<span class="badge badge-info"><i class="fas fa-clock"></i> Scheduled</span>
+                        {% else %}<span class="badge badge-secondary"><i class="fas fa-hand"></i> Manual</span>{% endif %}
+                    </td>
+                    <td>{{ s.created_at|dt }}</td>
+                    <td>
+                        <div class="row-actions">
+                            <form method="post" action="{{ url_for('app.snapshot_restore', snapshot_id=s.id) }}" class="inline-form"
+                                  onsubmit="return confirm('Restore {{ s.name }}? The container will reboot from this point.');">
+                                <button class="btn btn-outline btn-sm"><i class="fas fa-rotate-left"></i> Restore</button>
+                            </form>
+                            <form method="post" action="{{ url_for('app.snapshot_delete', snapshot_id=s.id) }}" class="inline-form"
+                                  onsubmit="return confirm('Delete snapshot {{ s.name }}?');">
+                                <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-camera"></i>
+        <h3>No snapshots yet</h3>
+        <p>Take one before you upgrade anything — restores are one click.</p>
+    </div>
+    {% endif %}
+</div>
+
+{% elif tab == 'network' %}
+<div class="grid grid-2" style="align-items: start;">
+    <div class="card">
+        <div class="card-header"><div class="card-title"><i class="fas fa-network-wired"></i> IP configuration</div></div>
+        <dl class="kv">
+            <dt>Public IPv4</dt><dd><code>{{ vps.ip }}</code></dd>
+            <dt>Gateway</dt><dd><code>{{ vps.ip.rsplit('.', 1)[0] }}.1</code></dd>
+            <dt>Netmask</dt><dd><code>255.255.255.0</code></dd>
+            <dt>DNS</dt><dd><code>1.1.1.1</code>, <code>8.8.8.8</code></dd>
+            <dt>Reverse DNS</dt><dd><code>{{ vps.hostname }}</code></dd>
+        </dl>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><div class="card-title"><i class="fas fa-plug"></i> Port forwards ({{ forwards|length }})</div></div>
+        {% if forwards %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>Host port</th><th>Target</th><th>Proto</th><th>Label</th><th></th></tr></thead>
+                <tbody>
+                    {% for f in forwards %}
+                    <tr>
+                        <td><code>{{ f.host_port }}</code></td>
+                        <td><code>{{ f.target_port }}</code></td>
+                        <td><span class="badge badge-secondary">{{ f.protocol|upper }}</span></td>
+                        <td>{{ f.label or '—' }}</td>
+                        <td>
+                            <form method="post" action="{{ url_for('app.port_delete', forward_id=f.id) }}" class="inline-form"
+                                  onsubmit="return confirm('Remove this forward?');">
+                                <button class="btn btn-icon btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p style="color: var(--text-secondary); font-size: 0.85rem;">No forwards yet — add one from the Port Forwarding page.</p>
+        {% endif %}
+        <a href="{{ url_for('app.ports') }}" class="btn btn-outline btn-sm" style="margin-top: 0.75rem;">
+            <i class="fas fa-plug"></i> Manage port forwarding
+        </a>
+    </div>
+</div>
+
+{% elif tab == 'console' %}
+<div class="card" style="padding: 0; overflow: hidden;">
+    <div style="background: var(--bg-tertiary); padding: 0.6rem 1rem; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--border-color);">
+        <span style="width: 12px; height: 12px; border-radius: 50%; background: #ef4444;"></span>
+        <span style="width: 12px; height: 12px; border-radius: 50%; background: #f59e0b;"></span>
+        <span style="width: 12px; height: 12px; border-radius: 50%; background: #10b981;"></span>
+        <span style="margin-left: 0.75rem; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--text-muted);">
+            root@{{ vps.hostname }}
+        </span>
+        <span class="badge badge-warning" style="margin-left: auto;"><i class="fas fa-plug"></i> simulated</span>
+    </div>
+    <div id="consoleBody" style="padding: 1rem; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem;
+         line-height: 1.65; color: var(--text-secondary); background: var(--bg-inset); min-height: 320px;">
+        <div style="color: var(--text-muted);">Connecting to {{ vps.ip }} …</div>
+    </div>
+    <div style="padding: 0.75rem 1rem; border-top: 1px solid var(--border-color); display: flex; gap: 0.5rem;">
+        <input class="form-control" id="consoleInput" placeholder="type a command and press Enter"
+               style="flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem;">
+        <button class="btn btn-primary btn-sm" onclick="sendCmd()"><i class="fas fa-paper-plane"></i></button>
+    </div>
+</div>
+<div class="alert alert-info" style="margin-top: 0.9rem;">
+    <i class="fas fa-circle-info"></i>
+    <span>This build has no LXC host, so the console echoes a simulated session. In the real panel this is an
+          xterm.js WebSocket console attached to the container's TTY.</span>
+</div>
+
+{% elif tab == 'settings' %}
+<div class="grid grid-2" style="align-items: start;">
+    <div>
+        <div class="card">
+            <div class="card-header"><div class="card-title"><i class="fas fa-pen"></i> Rename</div></div>
+            <form method="post" action="{{ url_for('app.vps_rename', vps_id=vps.id) }}" class="inline-form">
+                <input class="form-control" name="name" value="{{ vps.name }}" required maxlength="40"
+                       pattern="[A-Za-z0-9._-]+" style="min-width: 180px;">
+                <button class="btn btn-primary btn-sm"><i class="fas fa-check"></i> Save</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><div class="card-title"><i class="fas fa-note-sticky"></i> Notes</div></div>
+            <form method="post" action="{{ url_for('app.vps_notes', vps_id=vps.id) }}">
+                <div class="form-group">
+                    <textarea class="form-control" name="notes" rows="5"
+                              placeholder="Private notes about this container…">{{ vps.notes or '' }}</textarea>
+                </div>
+                <button class="btn btn-primary btn-sm"><i class="fas fa-check"></i> Save notes</button>
+            </form>
+        </div>
+    </div>
+
+    <div>
+        <div class="card">
+            <div class="card-header"><div class="card-title"><i class="fas fa-clock"></i> Lifecycle</div></div>
+            <dl class="kv">
+                <dt>Created</dt><dd>{{ vps.created_at|dt }}</dd>
+                <dt>Expires</dt><dd>{{ vps.expires_at|dt if vps.expires_at else 'never' }}</dd>
+                <dt>Status</dt><dd>{{ vps.status|capitalize }}{% if vps.suspended %} (suspended){% endif %}</dd>
+                <dt>Node</dt><dd>{% if node %}{{ node.hostname }}{% else %}—{% endif %}</dd>
+            </dl>
+        </div>
+
+        <div class="card" style="border-color: var(--accent-danger);">
+            <div class="card-header">
+                <div class="card-title" style="color: var(--accent-danger);"><i class="fas fa-triangle-exclamation"></i> Danger zone</div>
+            </div>
+            <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 0.9rem;">
+                Deleting removes the container, its snapshots and its port forwards. This cannot be undone.
+            </p>
+            <button class="btn btn-danger" data-modal-open="deleteModal"><i class="fas fa-trash"></i> Delete this VPS</button>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- ============ modals ============ -->
+<div class="modal" id="reinstallModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Reinstall {{ vps.name }}?</h3>
+            <button class="modal-close" data-modal-close><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <p style="color: var(--text-secondary); font-size: 0.88rem;">
+                The container is wiped and <strong>{{ vps.os }}</strong> is installed again. A new root password
+                is generated. Snapshots are kept.
+            </p>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" data-modal-close>Cancel</button>
+            <form method="post" action="{{ url_for('app.vps_reinstall', vps_id=vps.id) }}" class="inline-form">
+                <button class="btn btn-danger"><i class="fas fa-compact-disc"></i> Reinstall</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="deleteModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Delete {{ vps.name }}?</h3>
+            <button class="modal-close" data-modal-close><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-danger">
+                <i class="fas fa-triangle-exclamation"></i>
+                <span>This permanently destroys the container and all its data.</span>
+            </div>
+            <form method="post" action="{{ url_for('app.vps_delete', vps_id=vps.id) }}" id="deleteForm">
+                <div class="form-group">
+                    <label class="form-label" for="confirm_name">Type <strong>{{ vps.name }}</strong> to confirm</label>
+                    <input class="form-control" id="confirm_name" name="confirm_name" required autocomplete="off">
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" data-modal-close>Cancel</button>
+            <button class="btn btn-danger" form="deleteForm"><i class="fas fa-trash"></i> Delete forever</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var VPS_ID = {{ vps.id }};
+var VPS_STATUS = {{ vps.status|tojson }};
+
+function copyText(text, el) {
+    if (navigator.clipboard) { navigator.clipboard.writeText(text); }
+    var icon = el.querySelector ? el.querySelector('i') : null;
+    if (icon) { var old = icon.className; icon.className = 'fas fa-check'; setTimeout(function () { icon.className = old; }, 1200); }
+    if (window.StarCloudTheme) { StarCloudTheme.showToast('Copied to clipboard', 'success'); }
+}
+
+function revealPw() {
+    var el = document.getElementById('rootPw');
+    if (!el) { return; }
+    var pw = (document.getElementById('pwData') || {}).dataset;
+    el.textContent = pw && pw.pw ? pw.pw : '(not set)';
+}
+
+{% if tab == 'overview' %}
+(function () {
+    if (typeof Chart === 'undefined') { return; }
+    var css = getComputedStyle(document.documentElement);
+    var accent = css.getPropertyValue('--accent-primary').trim() || '#3b82f6';
+    var success = css.getPropertyValue('--accent-success').trim() || '#10b981';
+    var grid = css.getPropertyValue('--border-color').trim() || '#2a2e34';
+    var muted = css.getPropertyValue('--text-muted').trim() || '#6c757d';
+
+    var chart = new Chart(document.getElementById('vpsChart'), {
+        type: 'line',
+        data: { labels: [], datasets: [
+            { label: 'CPU %', data: [], borderColor: accent, backgroundColor: accent + '22',
+              fill: true, tension: 0.35, pointRadius: 0, borderWidth: 2 },
+            { label: 'RAM MB', data: [], borderColor: success, backgroundColor: success + '22',
+              fill: true, tension: 0.35, pointRadius: 0, borderWidth: 2, yAxisID: 'y1' }
+        ]},
+        options: {
+            responsive: true, maintainAspectRatio: false, animation: false,
+            plugins: { legend: { labels: { color: muted, boxWidth: 12, font: { size: 11 } } } },
+            scales: {
+                x: { ticks: { color: muted, font: { size: 10 } }, grid: { color: grid } },
+                y: { min: 0, max: 100, ticks: { color: muted, font: { size: 10 } }, grid: { color: grid } },
+                y1: { position: 'right', min: 0, ticks: { color: muted, font: { size: 10 } }, grid: { drawOnChartArea: false } }
+            }
+        }
+    });
+
+    function tick() {
+        fetch('/api/vps/' + VPS_ID + '/metrics')
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                chart.data.labels.push(new Date(d.time * 1000).toLocaleTimeString());
+                chart.data.datasets[0].data.push(d.cpu);
+                chart.data.datasets[1].data.push(d.ram_used_mb);
+                if (chart.data.labels.length > 40) {
+                    chart.data.labels.shift();
+                    chart.data.datasets[0].data.shift();
+                    chart.data.datasets[1].data.shift();
+                }
+                chart.update('none');
+                document.getElementById('mCpu').textContent = d.cpu + '%';
+                document.getElementById('mRam').textContent = StarCloudTheme.formatBytes(d.ram_used_mb * 1048576, 1);
+                document.getElementById('mDisk').textContent = d.disk_used_gb + ' GB';
+                document.getElementById('mUptime').textContent = StarCloudTheme.formatDate(new Date(Date.now() - d.uptime_sec * 1000));
+                document.getElementById('mNet').textContent = '↓ ' + d.net_in_kbps + ' · ↑ ' + d.net_out_kbps + ' kbps';
+                if (d.status !== VPS_STATUS) { location.reload(); }
+            }).catch(function () {});
+    }
+    tick();
+    setInterval(tick, 5000);
+})();
+{% endif %}
+
+{% if tab == 'console' %}
+(function () {
+    var body = document.getElementById('consoleBody');
+    var input = document.getElementById('consoleInput');
+    var host = {{ vps.hostname|tojson }};
+
+    function line(text, color) {
+        var div = document.createElement('div');
+        div.style.color = color || '';
+        div.textContent = text;
+        body.appendChild(div);
+        body.scrollTop = body.scrollHeight;
+    }
+    line('Connected.', 'var(--accent-success)');
+    line('Linux ' + host + ' 6.8.0-starcloud #1 SMP x86_64 GNU/Linux', 'var(--text-muted)');
+    line('Last login: ' + new Date().toString(), 'var(--text-muted)');
+    line('root@' + host + ':~# ', 'var(--accent-success)');
+
+    window.sendCmd = function () {
+        var cmd = (input.value || '').trim();
+        if (!cmd) { return; }
+        line('root@' + host + ':~# ' + cmd, 'var(--text-primary)');
+        var out = {
+            'uptime': ' ' + new Date().toTimeString().split(' ')[0] + ' up 3 days, 4:12, 1 user, load average: 0.11, 0.08, 0.05',
+            'whoami': 'root',
+            'hostname': host,
+            'uname -a': 'Linux ' + host + ' 6.8.0-starcloud #1 SMP x86_64 GNU/Linux',
+            'df -h': 'Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda1        {{ vps.disk_gb }}G   7.2G   {{ vps.disk_gb - 8 }}G   8% /',
+            'free -h': '               total        used        free      shared  buff/cache   available\nMem:           {{ (vps.ram_mb / 1024)|round(1) }}Gi       0.4Gi       {{ ((vps.ram_mb / 1024) - 0.6)|round(1) }}Gi       8.0Mi       0.3Gi       {{ ((vps.ram_mb / 1024) - 0.6)|round(1) }}Gi',
+            'nproc': '{{ vps.cpu_cores }}',
+            'ip a': '2: eth0: <BROADCAST,MULTICAST,UP> mtu 1500\n    inet {{ vps.ip }}/24 brd {{ vps.ip.rsplit(".", 1)[0] }}.255 scope global eth0',
+            'clear': '__clear__'
+        }[cmd];
+        if (out === '__clear__') { body.innerHTML = ''; }
+        else if (out) { out.split('\n').forEach(function (l) { line(l); }); }
+        else { line('-bash: ' + cmd.split(' ')[0] + ': command not found', 'var(--accent-danger)'); }
+        input.value = '';
+        line('root@' + host + ':~# ', 'var(--accent-success)');
+    };
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { sendCmd(); } });
+    input.focus();
+})();
+{% endif %}
+</script>
+{% endblock %}

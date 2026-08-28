@@ -1,0 +1,27 @@
+{% extends "public_base.html" %}
+
+{% block title %}Maintenance — {{ panel_name }}{% endblock %}
+
+{% block content %}
+<section style="min-height: 65vh; display: flex; align-items: center; justify-content: center; padding: 2.5rem 1.25rem;">
+    <div style="width: 100%; max-width: 540px;">
+        <div class="card" style="text-align: center; padding: 2.5rem 1.5rem;">
+            <i class="fas fa-screwdriver-wrench" style="font-size: 2.6rem; color: var(--accent-warning); margin-bottom: 1rem;"></i>
+            <h1 style="font-size: 1.4rem; margin-bottom: 0.75rem;">We'll be right back</h1>
+            <p style="color: var(--text-secondary); margin-bottom: 1.25rem;">{{ maintenance_message }}</p>
+            <div class="alert alert-warning" style="justify-content: center;">
+                <i class="fas fa-circle-info"></i>
+                <span>Your containers keep running during maintenance — only the panel is offline.</span>
+            </div>
+            <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; margin-top: 1.25rem;">
+                <button class="btn btn-outline" onclick="location.reload()"><i class="fas fa-rotate"></i> Check again</button>
+                <a href="{{ url_for('public.status') }}" class="btn btn-primary"><i class="fas fa-heart-pulse"></i> Status page</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>setTimeout(function () { location.reload(); }, 60000);</script>
+{% endblock %}

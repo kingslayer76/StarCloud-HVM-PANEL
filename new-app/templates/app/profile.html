@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+
+{% block title %}Profile — {{ panel_name }}{% endblock %}
+{% block header_title %}Profile &amp; Theme{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb">
+    <a href="{{ url_for('app.dashboard') }}" class="breadcrumb-item">Home</a>
+    <i class="fas fa-chevron-right breadcrumb-separator"></i>
+    <span class="breadcrumb-item active">Profile</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="tabs">
+    {% for key, label, icon in [('account','Account','fa-user'), ('security','Security','fa-shield-halved'),
+                                ('theme','Theme','fa-palette'), ('api','API','fa-code')] %}
+    <a href="{{ url_for('app.profile', tab=key) }}" class="tab {% if tab == key %}active{% endif %}">
+        <i class="fas {{ icon }}"></i> {{ label }}
+    </a>
+    {% endfor %}
+</div>
+
+{% if tab == 'account' %}
+<div class="grid grid-2" style="align-items: start;">
+    <div class="card">
+        <div class="card-header"><div class="card-title"><i class="fas fa-user"></i> Account details</div></div>
+        <form method="post" action="{{ url_for('app.profile') }}">
+            <input type="hidden" name="section" value="account">
+            <div class="form-group">
+                <label class="form-label" for="username">Username</label>
+                <input class="form-control" id="username" name="username" value="{{ current_user.username }}"
+                       required minlength="3" pattern="[A-Za-z0-9._-]+">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="email">Email</label>
+                <input class="form-control" id="email" name="email" type="email" value="{{ current_user.email }}" required>
+            </div>
+            <button class="btn btn-primary"><i class="fas fa-check"></i> Save changes</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><div class="card-title"><i class="fas fa-circle-info"></i> Account summary</div></div>
+        <dl class="kv">
+            <dt>User ID</dt><dd>#{{ current_user.id }}</dd>
+            <dt>Role</dt><dd>{% if current_user.is_admin %}<span class="badge badge-warning"><i class="fas fa-shield-halved"></i> Admin</span>{% else %}<span class="badge badge-info">User</span>{% endif %}</dd>
+            <dt>Status</dt><dd>{% if current_user.is_suspended %}<span class="badge badge-danger">Suspended</span>{% elif current_user.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-secondary">Inactive</span>{% endif %}</dd>
+            <dt>Member since</dt><dd>{{ current_user.created_at|dt }}</dd>
+            <dt>Theme</dt><dd>{{ current_user.theme }}</dd>
+            <dt>2FA</dt><dd>{% if current_user.totp_enabled %}<span class="badge badge-success"><i class="fas fa-check"></i> Enabled</span>{% else %}<span class="badge badge-secondary">Off</span>{% endif %}</dd>
+        </dl>
+    </div>
+</div>
+
+{% elif tab == 'security' %}
+<div class="grid grid-2" style="align-items: start;">
+    <div class="card">
+        <div class="card-header"><div class="card-title"><i class="fas fa-key"></i> Change password</div></div>
+        <form method="post" action="{{ url_for('app.profile') }}">
+            <input type="hidden" name="section" value="password">
+            <div class="form-group">
+                <label class="form-label" for="current_password">Current password</label>
+                <input class="form-control" id="current_password" name="current_password" type="password" required
+                       autocomplete="current-password">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="new_password">New password</label>
+                <input class="form-control" id="new_password" name="new_password" type="password" required minlength="8"
+                       autocomplete="new-password">
+            </div>
+            <button class="btn btn-primary"><i class="fas fa-lock"></i> Update password</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fas fa-shield-halved"></i> Two-factor authentication</div>
+            {% if current_user.totp_enabled %}
+            <span class="badge badge-success"><i class="fas fa-check"></i> Enabled</span>
+            {% else %}
+            <span class="badge badge-secondary">Disabled</span>
+            {% endif %}
+        </div>
+
+        {% if current_user.totp_enabled %}
+        <p style="color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 1rem;">
+            You will be asked for a 6-digit code at every sign-in. Keep a recovery path in mind —
+            an administrator can disable 2FA for you if you lose the device.
+        </p>
+        <form method="post" action="{{ url_for('app.profile') }}"
+              onsubmit="return confirm('Disable two-factor authentication?');">
+            <input type="hidden" name="section" value="totp_disable">
+            <button class="btn btn-danger"><i class="fas fa-xmark"></i> Disable 2FA</button>
+        </form>
+        {% else %}
+        <p style="color: var(--text-secondary); font-size: 0.88rem;">
+            Add this secret to any TOTP app, then enter one code to finish setup.
+        </p>
+        <div class="form-group">
+            <label class="form-label">Secret</label>
+            <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                <code style="background: var(--bg-inset); padding: 0.4rem 0.6rem; border-radius: var(--border-radius-sm);
+                      border: 1px solid var(--border-color); font-size: 0.8rem; letter-spacing: 0.05em;">{{ totp_secret }}</code>
+                <button class="btn btn-outline btn-sm" onclick="copySecret()"><i class="fas fa-copy"></i> Copy</button>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">otpauth URI</label>
+            <code style="display: block; background: var(--bg-inset); padding: 0.5rem; border-radius: var(--border-radius-sm);
+                  border: 1px solid var(--border-color); font-size: 0.72rem; word-break: break-all;">{{ otpauth }}</code>
+        </div>
+        <div class="alert alert-info">
+            <i class="fas fa-clock"></i>
+            <span>Current code right now: <strong>{{ totp_preview }}</strong> (rotates every 30 seconds)</span>
+        </div>
+        <form method="post" action="{{ url_for('app.profile') }}" class="inline-form">
+            <input type="hidden" name="section" value="totp_enable">
+            <input class="form-control" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+                   placeholder="000000" required style="min-width: 140px;">
+            <button class="btn btn-primary btn-sm"><i class="fas fa-check"></i> Enable 2FA</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+{% elif tab == 'theme' %}
+<div class="alert alert-info">
+    <i class="fas fa-palette"></i>
+    <span>These overrides layer on top of the panel's design system (docs/THEME_SPEC.md). Leave a field blank
+          to keep the panel default. Nothing here changes the base theme for anyone else.</span>
+</div>
+
+<div class="grid grid-2" style="align-items: start;">
+    <div class="card">
+        <div class="card-header"><div class="card-title"><i class="fas fa-circle-half-stroke"></i> Base mode</div></div>
+        <form method="post" action="{{ url_for('app.profile') }}" id="themeForm">
+            <input type="hidden" name="section" value="theme">
+            <div class="form-group">
+                <label class="form-label">Mode</label>
+                <div class="row-actions">
+                    {% for mode, icon in [('dark','fa-moon'), ('light','fa-sun'), ('auto','fa-circle-half-stroke')] %}
+                    <label class="card" style="margin-bottom: 0; cursor: pointer; padding: 0.7rem 1rem; text-align: center;
+                           {% if current_user.theme == mode %}border-color: var(--accent-primary); box-shadow: 0 0 0 1px var(--accent-primary);{% endif %}">
+                        <input type="radio" name="theme" value="{{ mode }}" style="display: none;"
+                               {% if current_user.theme == mode %}checked{% endif %}>
+                        <i class="fas {{ icon }}" style="font-size: 1.2rem; color: var(--accent-primary); display: block; margin-bottom: 0.35rem;"></i>
+                        <span class="text-xs">{{ mode|capitalize }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="accent_primary">Accent (primary)</label>
+                    <div class="swatch-row">
+                        <input type="color" id="accentSwatch" value="{{ theme_custom.accent_primary or '#3b82f6' }}"
+                               onchange="document.getElementById('accent_primary').value = this.value;">
+                        <input class="form-control" id="accent_primary" name="accent_primary"
+                               value="{{ theme_custom.accent_primary or '' }}" placeholder="#3b82f6">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="accent_success">Accent (success)</label>
+                    <input class="form-control" id="accent_success" name="accent_success"
+                           value="{{ theme_custom.accent_success or '' }}" placeholder="#10b981">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="accent_warning">Accent (warning)</label>
+                    <input class="form-control" id="accent_warning" name="accent_warning"
+                           value="{{ theme_custom.accent_warning or '' }}" placeholder="#f59e0b">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="accent_danger">Accent (danger)</label>
+                    <input class="form-control" id="accent_danger" name="accent_danger"
+                           value="{{ theme_custom.accent_danger or '' }}" placeholder="#ef4444">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="gradient_start">Gradient start</label>
+                    <input class="form-control" id="gradient_start" name="gradient_start"
+                           value="{{ theme_custom.gradient_start or '' }}" placeholder="#667eea">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="gradient_end">Gradient end</label>
+                    <input class="form-control" id="gradient_end" name="gradient_end"
+                           value="{{ theme_custom.gradient_end or '' }}" placeholder="#764ba2">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="bg_primary">Page background</label>
+                    <input class="form-control" id="bg_primary" name="bg_primary"
+                           value="{{ theme_custom.bg_primary or '' }}" placeholder="#0a0c10">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="card_bg">Card background</label>
+                    <input class="form-control" id="card_bg" name="card_bg"
+                           value="{{ theme_custom.card_bg or '' }}" placeholder="#111316">
+                </div>
+            </div>
+
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="border_radius">Corner radius — <span id="radiusOut">{{ theme_custom.border_radius or 12 }}</span>px</label>
+                    <input type="range" id="border_radius" name="border_radius" min="0" max="28" step="1"
+                           value="{{ theme_custom.border_radius or 12 }}"
+                           oninput="document.getElementById('radiusOut').textContent = this.value;">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="font_scale">Font scale — <span id="scaleOut">{{ theme_custom.font_scale or 100 }}</span>%</label>
+                    <input type="range" id="font_scale" name="font_scale" min="80" max="130" step="5"
+                           value="{{ theme_custom.font_scale or 100 }}"
+                           oninput="document.getElementById('scaleOut').textContent = this.value;">
+                </div>
+            </div>
+
+            <div class="row-actions">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Save theme</button>
+                <button type="submit" name="reset_theme" value="1" class="btn btn-outline">
+                    <i class="fas fa-rotate-left"></i> Reset to panel defaults
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div>
+        <div class="card">
+            <div class="card-header"><div class="card-title"><i class="fas fa-eye"></i> Preview</div></div>
+            <div class="grid grid-2">
+                <div class="stat-card">
+                    <div class="stat-icon primary"><i class="fas fa-server"></i></div>
+                    <div class="stat-content"><div class="stat-label">Stat card</div><div class="stat-value">12</div></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon success"><i class="fas fa-check"></i></div>
+                    <div class="stat-content"><div class="stat-label">Success</div><div class="stat-value">99%</div></div>
+                </div>
+            </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.9rem;">
+                <button class="btn btn-primary btn-sm">Primary</button>
+                <button class="btn btn-success btn-sm">Success</button>
+                <button class="btn btn-warning btn-sm">Warning</button>
+                <button class="btn btn-danger btn-sm">Danger</button>
+                <button class="btn btn-outline btn-sm">Outline</button>
+            </div>
+            <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.9rem;">
+                <span class="badge badge-success">Badge</span>
+                <span class="badge badge-info">Info</span>
+                <span class="badge badge-warning">Warning</span>
+                <span class="badge badge-danger">Danger</span>
+            </div>
+            <div class="alert alert-success" style="margin-top: 0.9rem; margin-bottom: 0;">
+                <i class="fas fa-check-circle"></i> <span>Alerts, badges and buttons all follow your accents.</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><div class="card-title"><i class="fas fa-circle-info"></i> How it works</div></div>
+            <p style="color: var(--text-secondary); font-size: 0.85rem; line-height: 1.7;">
+                Your values are stored as JSON and injected as a <code>&lt;style id="user-theme-overrides"&gt;</code>
+                block — the same mechanism the source panel uses for <code>theme_custom</code>. The header moon
+                button still cycles dark → light → auto in your browser and is stored locally, so a quick toggle
+                never overwrites these saved preferences.
+            </p>
+        </div>
+    </div>
+</div>
+
+{% elif tab == 'api' %}
+<div class="grid grid-2" style="align-items: start;">
+    <div class="card">
+        <div class="card-header"><div class="card-title"><i class="fas fa-code"></i> Your API key</div></div>
+        <div class="alert alert-warning">
+            <i class="fas fa-triangle-exclamation"></i>
+            <span>Treat this like a password. Anyone holding it can act as you over the API.</span>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Key</label>
+            <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                <code id="apiKey" style="background: var(--bg-inset); padding: 0.5rem 0.7rem; border-radius: var(--border-radius-sm);
+                      border: 1px solid var(--border-color); font-size: 0.78rem; word-break: break-all; flex: 1; min-width: 200px;">{{ current_user.api_key }}</code>
+                <button class="btn btn-outline btn-sm" onclick="copyKey()"><i class="fas fa-copy"></i> Copy</button>
+            </div>
+        </div>
+        <form method="post" action="{{ url_for('app.profile') }}"
+              onsubmit="return confirm('Rotate your API key? The current one stops working immediately.');">
+            <input type="hidden" name="section" value="api_key">
+            <button class="btn btn-warning"><i class="fas fa-rotate"></i> Regenerate key</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><div class="card-title"><i class="fas fa-terminal"></i> Usage</div></div>
+        <pre style="background: var(--bg-inset); border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); padding: 0.9rem; overflow-x: auto; font-size: 0.78rem; color: var(--text-secondary);"><code>export SC_KEY="{{ current_user.api_key }}"
+
+curl -H "Authorization: Bearer $SC_KEY" \
+     /api/dashboard/stats
+
+curl -H "Authorization: Bearer $SC_KEY" \
+     /api/vps/1/metrics</code></pre>
+        <a href="{{ url_for('public.docs') }}" class="btn btn-outline btn-sm" style="margin-top: 0.75rem;">
+            <i class="fas fa-book"></i> Full API docs
+        </a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function copySecret() {
+    var text = {{ totp_secret|tojson }};
+    if (navigator.clipboard) { navigator.clipboard.writeText(text); }
+    if (window.StarCloudTheme) { StarCloudTheme.showToast('Secret copied', 'success'); }
+}
+function copyKey() {
+    var text = document.getElementById('apiKey').textContent.trim();
+    if (navigator.clipboard) { navigator.clipboard.writeText(text); }
+    if (window.StarCloudTheme) { StarCloudTheme.showToast('API key copied', 'success'); }
+}
+// Clicking a mode card marks it visually without a page round-trip.
+document.querySelectorAll('input[name="theme"]').forEach(function (radio) {
+    radio.addEventListener('change', function () {
+        document.querySelectorAll('input[name="theme"]').forEach(function (r) {
+            var card = r.closest('.card');
+            if (card) { card.style.borderColor = ''; card.style.boxShadow = ''; }
+        });
+        var card = this.closest('.card');
+        if (card) { card.style.borderColor = 'var(--accent-primary)'; card.style.boxShadow = '0 0 0 1px var(--accent-primary)'; }
+        if (window.StarCloudTheme) { StarCloudTheme.applyTheme(this.value); }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Backups — Admin{% endblock %}
+{% block header_title %}Backups{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}" class="breadcrumb-item">Admin</a>
+    <i class="fas fa-chevron-right breadcrumb-separator"></i>
+    <span class="breadcrumb-item active">Backups</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-2" style="align-items: start;">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fas fa-database"></i> Database backups ({{ backups|length }})</div>
+            <form method="post" action="{{ url_for('admin.backup_create') }}" class="inline-form">
+                <button class="btn btn-primary btn-sm"><i class="fas fa-camera"></i> Take backup now</button>
+            </form>
+        </div>
+
+        <div class="alert alert-info">
+            <i class="fas fa-circle-info"></i>
+            <span>Backups use SQLite's online backup API, so they are consistent even while the panel is
+                  writing. Current live database: <strong>{{ (db_size / 1048576)|round(2) }} MB</strong>.</span>
+        </div>
+
+        {% if backups %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>File</th><th>Size</th><th>Created</th><th></th></tr></thead>
+                <tbody>
+                    {% for b in backups %}
+                    <tr>
+                        <td style="color: var(--text-primary);"><code>{{ b.name }}</code></td>
+                        <td>{{ (b.size / 1048576)|round(2) }} MB</td>
+                        <td>{{ b.mtime|dt }}</td>
+                        <td>
+                            <div class="row-actions">
+                                <a href="{{ url_for('admin.backup_download', name=b.name) }}" class="btn btn-outline btn-sm">
+                                    <i class="fas fa-download"></i>
+                                </a>
+                                <form method="post" action="{{ url_for('admin.backup_delete', name=b.name) }}" class="inline-form"
+                                      onsubmit="return confirm('Delete {{ b.name }}?');">
+                                    <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-database"></i>
+            <h3>No backups yet</h3>
+            <p>Take one before making bulk changes.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-header"><div class="card-title"><i class="fas fa-rotate-left"></i> Restoring</div></div>
+        <p style="color: var(--text-secondary); font-size: 0.88rem; line-height: 1.7;">
+            To restore, stop the panel, replace <code>data/panel.db</code> with the downloaded backup
+            (plus its <code>-wal</code> / <code>-shm</code> files if present), then start it again.
+        </p>
+        <pre style="background: var(--bg-inset); border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); padding: 0.9rem; overflow-x: auto; font-size: 0.78rem; color: var(--text-secondary);"><code>pm2 stop hvm-panel
+cp data/panel.db data/panel.db.bak
+cp ~/downloads/starcloud-20260828-134500.db data/panel.db
+pm2 start hvm-panel</code></pre>
+        <div class="alert alert-warning" style="margin-top: 0.9rem; margin-bottom: 0;">
+            <i class="fas fa-triangle-exclamation"></i>
+            <span>Restoring replaces every user, container, snapshot and invoice created after the backup.</span>
+        </div>
+    </div>
+</div>
+{% endblock %}

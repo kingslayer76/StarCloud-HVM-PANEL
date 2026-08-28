@@ -1,0 +1,22 @@
+{% extends "public_base.html" %}
+
+{% block title %}500 — Server error{% endblock %}
+
+{% block content %}
+<section style="min-height: 60vh; display: flex; align-items: center; justify-content: center; padding: 2.5rem 1.25rem;">
+    <div style="width: 100%; max-width: 520px;">
+        <div class="card" style="text-align: center; padding: 2.5rem 1.5rem;">
+            <i class="fas fa-triangle-exclamation" style="font-size: 2.6rem; color: var(--accent-warning); margin-bottom: 1rem;"></i>
+            <div style="font-size: 3.4rem; font-weight: 800; line-height: 1;">500</div>
+            <h1 style="font-size: 1.3rem; margin: 0.5rem 0 0.75rem;">Something went wrong</h1>
+            <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+                The panel hit an unexpected error. It has been logged — try again in a moment.
+            </p>
+            <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
+                <button class="btn btn-outline" onclick="location.reload()"><i class="fas fa-rotate"></i> Retry</button>
+                <a href="{{ url_for('public.index') }}" class="btn btn-primary"><i class="fas fa-house"></i> Home</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

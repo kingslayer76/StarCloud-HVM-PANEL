@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Logs — Admin{% endblock %}
+{% block header_title %}Activity Log{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}" class="breadcrumb-item">Admin</a>
+    <i class="fas fa-chevron-right breadcrumb-separator"></i>
+    <span class="breadcrumb-item active">Logs</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div class="card-title"><i class="fas fa-scroll"></i> Activity log ({{ logs|length }})</div>
+        <div class="row-actions">
+            <div class="tabs" style="margin-bottom: 0;">
+                <a href="{{ url_for('admin.logs') }}" class="tab {% if not active_level %}active{% endif %}">All</a>
+                {% for lvl in ['info','warning','danger'] %}
+                <a href="{{ url_for('admin.logs', level=lvl) }}" class="tab {% if active_level == lvl %}active{% endif %}">{{ lvl|capitalize }}</a>
+                {% endfor %}
+            </div>
+            <form method="post" action="{{ url_for('admin.logs_clear') }}" class="inline-form"
+                  onsubmit="return confirm('Clear the entire activity log?');">
+                <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> <span class="btn-text-hide-xs">Clear</span></button>
+            </form>
+        </div>
+    </div>
+
+    {% if logs %}
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>Time</th><th>Level</th><th>Actor</th><th>Action</th><th>Detail</th></tr></thead>
+            <tbody>
+                {% for entry in logs %}
+                <tr>
+                    <td style="white-space: nowrap; color: var(--text-muted); font-size: 0.78rem;">{{ entry.created_at|dt('%d %b %H:%M:%S') }}</td>
+                    <td>
+                        {% if entry.level == 'danger' %}<span class="badge badge-danger">{{ entry.level }}</span>
+                        {% elif entry.level == 'warning' %}<span class="badge badge-warning">{{ entry.level }}</span>
+                        {% elif entry.level == 'success' %}<span class="badge badge-success">{{ entry.level }}</span>
+                        {% else %}<span class="badge badge-secondary">{{ entry.level }}</span>{% endif %}
+                    </td>
+                    <td style="color: var(--text-primary);">{{ entry.actor or 'system' }}</td>
+                    <td><code>{{ entry.action }}</code></td>
+                    <td style="color: var(--text-secondary); font-size: 0.8rem;">{{ entry.detail or '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-scroll"></i>
+        <h3>{% if active_level %}No {{ active_level }} entries{% else %}Log is empty{% endif %}</h3>
+        <p>Privileged actions are recorded here with actor, level and timestamp.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

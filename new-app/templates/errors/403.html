@@ -1,0 +1,26 @@
+{% extends "public_base.html" %}
+
+{% block title %}403 — Forbidden{% endblock %}
+
+{% block content %}
+<section style="min-height: 60vh; display: flex; align-items: center; justify-content: center; padding: 2.5rem 1.25rem;">
+    <div style="width: 100%; max-width: 520px;">
+        <div class="card" style="text-align: center; padding: 2.5rem 1.5rem;">
+            <i class="fas fa-ban" style="font-size: 2.6rem; color: var(--accent-danger); margin-bottom: 1rem;"></i>
+            <div style="font-size: 3.4rem; font-weight: 800; line-height: 1;">403</div>
+            <h1 style="font-size: 1.3rem; margin: 0.5rem 0 0.75rem;">You do not have access</h1>
+            <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+                This area is restricted. If you believe this is a mistake, contact an administrator.
+            </p>
+            <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
+                <button class="btn btn-outline" onclick="history.back()"><i class="fas fa-arrow-left"></i> Go back</button>
+                {% if current_user %}
+                <a href="{{ url_for('app.dashboard') }}" class="btn btn-primary"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                {% else %}
+                <a href="{{ url_for('public.login') }}" class="btn btn-primary"><i class="fas fa-sign-in-alt"></i> Sign in</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

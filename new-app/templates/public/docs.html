@@ -1,0 +1,99 @@
+{% extends "public_base.html" %}
+
+{% block title %}Docs &amp; API — {{ panel_name }}{% endblock %}
+
+{% block content %}
+<section style="padding: 3rem 1.25rem 1.5rem;">
+    <div style="max-width: 1100px; margin: 0 auto;">
+        <span class="badge badge-info" style="margin-bottom: 0.75rem;"><i class="fas fa-book"></i> Documentation</span>
+        <h1 style="font-size: clamp(1.8rem, 4vw, 2.4rem); margin-bottom: 0.75rem;">Getting started &amp; API reference</h1>
+        <p style="color: var(--text-secondary); max-width: 700px;">
+            Everything you can do in the panel is also available over REST with your personal API key
+            (Profile → API tab). Authenticate with <code>Authorization: Bearer &lt;key&gt;</code>.
+        </p>
+    </div>
+</section>
+
+<section style="padding: 1rem 1.25rem 3.5rem;">
+    <div style="max-width: 1100px; margin: 0 auto;">
+        <div class="grid grid-2" style="align-items: start;">
+            <div>
+                <div class="card">
+                    <div class="card-header"><div class="card-title"><i class="fas fa-shoe-prints"></i> Quick start</div></div>
+                    <ol style="padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.88rem; line-height: 2;">
+                        <li>Create an account and sign in.</li>
+                        <li><strong>Create VPS</strong> → pick a plan, an OS image and a region.</li>
+                        <li>Wait ~30s for provisioning; the progress bar is live.</li>
+                        <li>Copy the root password from the Overview tab and SSH to the routed IP.</li>
+                        <li>Need a public service port? Add a forward under <strong>Port Forwarding</strong>.</li>
+                        <li>Take a snapshot before you upgrade anything.</li>
+                    </ol>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><div class="card-title"><i class="fas fa-terminal"></i> SSH in</div></div>
+                    <pre style="background: var(--bg-inset); border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); padding: 0.9rem; overflow-x: auto; font-size: 0.8rem; color: var(--text-secondary);"><code>ssh root@&lt;your-vps-ip&gt;
+# or through a forwarded port
+ssh -p &lt;host_port&gt; root@&lt;node-ip&gt;</code></pre>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><div class="card-title"><i class="fas fa-key"></i> Enable 2FA</div></div>
+                    <p style="color: var(--text-secondary); font-size: 0.88rem;">
+                        Profile → Security → copy the secret into any TOTP app (Google Authenticator,
+                        Aegis, 1Password), then enter one code to confirm. Codes rotate every 30 seconds
+                        and we accept a ±1 step window.
+                    </p>
+                </div>
+            </div>
+
+            <div>
+                <div class="card">
+                    <div class="card-header"><div class="card-title"><i class="fas fa-code"></i> REST endpoints</div></div>
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead><tr><th>Method</th><th>Path</th><th>Purpose</th></tr></thead>
+                            <tbody>
+                                <tr><td><span class="badge badge-success">GET</span></td><td><code>/health</code></td><td>Liveness + fleet counts</td></tr>
+                                <tr><td><span class="badge badge-info">GET</span></td><td><code>/api/dashboard/stats</code></td><td>Your fleet totals + live CPU/RAM</td></tr>
+                                <tr><td><span class="badge badge-info">GET</span></td><td><code>/api/vps/&lt;id&gt;/metrics</code></td><td>Live metrics for one container</td></tr>
+                                <tr><td><span class="badge badge-info">GET</span></td><td><code>/api/notifications/unread</code></td><td>Unread notification feed</td></tr>
+                                <tr><td><span class="badge badge-warning">GET</span></td><td><code>/admin/api/stats</code></td><td>Admin-only fleet aggregate</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><div class="card-title"><i class="fas fa-vial"></i> Example</div></div>
+                    <pre style="background: var(--bg-inset); border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); padding: 0.9rem; overflow-x: auto; font-size: 0.78rem; color: var(--text-secondary);"><code>curl -H "Authorization: Bearer $SC_KEY" \
+     https://panel.example/api/vps/1/metrics
+
+{
+  "cpu": 12.4,
+  "ram_used_mb": 918,
+  "ram_total_mb": 4096,
+  "disk_used_gb": 22.7,
+  "net_in_kbps": 1840,
+  "net_out_kbps": 620,
+  "status": "running"
+}</code></pre>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><div class="card-title"><i class="fas fa-palette"></i> Theming</div></div>
+                    <p style="color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 0.75rem;">
+                        This UI reuses the StarCloud-HVM-PANEL design system verbatim — the stylesheet is
+                        extracted from the panel's <code>templates/base.html</code>.
+                    </p>
+                    <ul style="padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.85rem; line-height: 1.9;">
+                        <li>Dark / light / auto toggle in the header (persisted in <code>localStorage</code>)</li>
+                        <li>Per-user accent colours, radius and font scale in Profile → Theme</li>
+                        <li>Spec: <code>docs/THEME_SPEC.md</code></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Billing — {{ panel_name }}{% endblock %}
+{% block header_title %}Billing{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb">
+    <a href="{{ url_for('app.dashboard') }}" class="breadcrumb-item">Home</a>
+    <i class="fas fa-chevron-right breadcrumb-separator"></i>
+    <span class="breadcrumb-item active">Billing</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-3">
+    <div class="stat-card">
+        <div class="stat-icon success"><i class="fas fa-sack-dollar"></i></div>
+        <div class="stat-content">
+            <div class="stat-label">Total paid</div>
+            <div class="stat-value">{{ currency_symbol }}{{ '%.2f'|format(total) }}</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon primary"><i class="fas fa-file-invoice"></i></div>
+        <div class="stat-content">
+            <div class="stat-label">Invoices</div>
+            <div class="stat-value">{{ invoices|length }}</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon warning"><i class="fas fa-calendar-check"></i></div>
+        <div class="stat-content">
+            <div class="stat-label">Currency</div>
+            <div class="stat-value">{{ currency }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="card-title"><i class="fas fa-receipt"></i> Invoice history</div>
+        <a href="{{ url_for('public.pricing') }}" class="btn btn-outline btn-sm"><i class="fas fa-tags"></i> Plans</a>
+    </div>
+
+    {% if invoices %}
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>#</th><th>Plan</th><th>VPS</th><th>Period</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for inv in invoices %}
+                <tr>
+                    <td style="color: var(--text-muted);">#{{ '%05d'|format(inv.id) }}</td>
+                    <td style="color: var(--text-primary);">{{ inv.plan }}</td>
+                    <td>{{ inv.vps_name or '—' }}</td>
+                    <td>{{ inv.period }}</td>
+                    <td>{{ inv.created_at|dt }}</td>
+                    <td style="color: var(--text-primary); font-weight: 500;">{{ currency_symbol }}{{ '%.2f'|format(inv.amount) }}</td>
+                    <td>
+                        {% if inv.status == 'paid' %}<span class="badge badge-success"><i class="fas fa-check"></i> Paid</span>
+                        {% elif inv.status == 'pending' %}<span class="badge badge-warning"><i class="fas fa-clock"></i> Pending</span>
+                        {% else %}<span class="badge badge-danger"><i class="fas fa-xmark"></i> {{ inv.status|capitalize }}</span>{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-receipt"></i>
+        <h3>No invoices yet</h3>
+        <p>Your first invoice appears as soon as you deploy a container.</p>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-header"><div class="card-title"><i class="fas fa-circle-question"></i> Billing help</div></div>
+    <p style="color: var(--text-secondary); font-size: 0.88rem;">
+        Plans renew on their anniversary. Expired containers are suspended after the grace period and deleted
+        14 days later — snapshots are removed with them. For refunds or plan changes write to
+        <a href="mailto:{{ support_email }}">{{ support_email }}</a>.
+    </p>
+</div>
+{% endblock %}

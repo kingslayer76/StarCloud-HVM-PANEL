@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Snapshots — {{ panel_name }}{% endblock %}
+{% block header_title %}Snapshots{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb">
+    <a href="{{ url_for('app.dashboard') }}" class="breadcrumb-item">Home</a>
+    <i class="fas fa-chevron-right breadcrumb-separator"></i>
+    <span class="breadcrumb-item active">Snapshots</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div class="card-title"><i class="fas fa-camera"></i> All snapshots ({{ snapshots|length }})</div>
+        <a href="{{ url_for('app.vps_list') }}" class="btn btn-outline btn-sm"><i class="fas fa-server"></i> Pick a VPS</a>
+    </div>
+
+    {% if snapshots %}
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>Name</th><th>VPS</th><th>Size</th><th>Type</th><th>Created</th><th></th></tr></thead>
+            <tbody>
+                {% for s in snapshots %}
+                <tr>
+                    <td style="color: var(--text-primary); font-weight: 500;">{{ s.name }}</td>
+                    <td>{{ s.vps_name }}</td>
+                    <td>{{ s.size_mb|mb }}</td>
+                    <td>
+                        {% if s.scheduled %}<span class="badge badge-info"><i class="fas fa-clock"></i> Scheduled</span>
+                        {% else %}<span class="badge badge-secondary"><i class="fas fa-hand"></i> Manual</span>{% endif %}
+                    </td>
+                    <td>{{ s.created_at|dt }}</td>
+                    <td>
+                        <div class="row-actions">
+                            <form method="post" action="{{ url_for('app.snapshot_restore', snapshot_id=s.id) }}" class="inline-form"
+                                  onsubmit="return confirm('Restore {{ s.name }} onto {{ s.vps_name }}?');">
+                                <button class="btn btn-outline btn-sm"><i class="fas fa-rotate-left"></i> Restore</button>
+                            </form>
+                            <form method="post" action="{{ url_for('app.snapshot_delete', snapshot_id=s.id) }}" class="inline-form"
+                                  onsubmit="return confirm('Delete {{ s.name }}?');">
+                                <button class="btn btn-icon btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-camera"></i>
+        <h3>No snapshots yet</h3>
+        <p>Open a VPS and take your first snapshot — restores are one click.</p>
+        <a href="{{ url_for('app.vps_list') }}" class="btn btn-primary" style="margin-top: 1rem;">
+            <i class="fas fa-server"></i> Go to my VPS
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
